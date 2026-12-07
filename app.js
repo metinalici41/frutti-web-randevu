@@ -81,7 +81,7 @@
 
   const DEFAULT_STAFF = [
     { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Kuaför', kisaltma: 'MT', kategori: 'erkek' },
-    { calisan_id: 'tayfun_001', calisan_adi: 'Tayfun', unvan: 'Erkek Kuaförü', kisaltma: 'TY', kategori: 'erkek' },
+    { calisan_id: 'tayfun_001', calisan_adi: 'Tayfun', unvan: 'Kuaför', kisaltma: 'TY', kategori: 'erkek' },
     { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan' },
     { calisan_id: 'selin_001', calisan_adi: 'Selin', unvan: 'Saç & Renklendirme Uzmanı', kisaltma: 'SL', kategori: 'bayan' },
   ];
