@@ -909,19 +909,10 @@
     }
     const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
       || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    if (isIos) {
-      window.location.href = buildIcsEndpointUrl(receipt, false);
-      return;
+    window.location.href = buildIcsEndpointUrl(receipt, !isIos);
+    if (!isIos) {
+      showToast('Takvim kaydı indiriliyor...');
     }
-    const iframe = document.createElement('iframe');
-    iframe.style.display = 'none';
-    iframe.setAttribute('aria-hidden', 'true');
-    iframe.src = buildIcsEndpointUrl(receipt, true);
-    document.body.appendChild(iframe);
-    setTimeout(() => {
-      if (iframe.parentNode) iframe.remove();
-    }, 15000);
-    showToast('Takvim kaydı indirildi');
   }
 
   function buildGoogleCalendarUrl(receipt) {
