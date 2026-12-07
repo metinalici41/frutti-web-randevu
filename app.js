@@ -853,38 +853,96 @@
 
     el.waCancelLink.href = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent('iptal')}`;
     el.googleCalBtn.href = buildGoogleCalendarUrl(receipt);
+    el.appleCalBtn.href = CONFIG.API_BASE_URL ? buildIcsEndpointUrl(receipt) : '#';
+  }
+
+  function parseTimestampSafe(isoStr) {
+    if (!isoStr) return null;
+    const raw = String(isoStr).trim();
+    let d = new Date(raw);
+    if (!Number.isNaN(d.getTime())) return d;
+    let normalized = raw.replace(' ', 'T');
+    if (/([+-]\d{2})$/.test(normalized)) {
+      normalized += ':00';
+    } else if (/([+-]\d{2})(\d{2})$/.test(normalized)) {
+      normalized = normalized.replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
+    }
+    d = new Date(normalized);
+    return Number.isNaN(d.getTime()) ? null : d;
   }
 
   function toIcsUtcStamp(isoStr) {
-    const d = new Date(isoStr);
+    const d = parseTimestampSafe(isoStr) || new Date();
     return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  }
+
+  function escapeIcsText(str) {
+    return String(str || '')
+      .replace(/\\/g, '\\\\')
+      .replace(/\r?\n/g, '\\n')
+      .replace(/,/g, '\\,')
+      .replace(/;/g, '\\;');
+  }
+
+  function buildIcsEndpointUrl(receipt) {
+    const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
+    const addr = state.salon.konum_adres
+      ? `${state.salon.isletme_adi}, ${state.salon.konum_adres}`
+      : state.salon.isletme_adi;
+    const params = new URLSearchParams({
+      kod: String(receipt.code || ''),
+      bas: String(receipt.startIso || ''),
+      bit: String(receipt.endIso || ''),
+      baslik: `${state.salon.isletme_adi} — ${receipt.serviceName} (${receipt.staffName})`,
+      aciklama: `Kuaför: ${receipt.staffName}\nHizmet: ${receipt.serviceName}\nRandevu Kodu: ${receipt.code}\nÖdeme: Hizmet sonrası salonda (${formatMoney(receipt.price)})`,
+      konum: addr,
+    });
+    return `${base}/web-takvim-ics?${params.toString()}`;
   }
 
   function buildGoogleCalendarUrl(receipt) {
     const dates = `${toIcsUtcStamp(receipt.startIso)}/${toIcsUtcStamp(receipt.endIso)}`;
+    const addr = state.salon.konum_adres
+      ? `${state.salon.isletme_adi}, ${state.salon.konum_adres}`
+      : state.salon.isletme_adi;
     const params = new URLSearchParams({
       action: 'TEMPLATE',
       text: `${state.salon.isletme_adi} — ${receipt.serviceName} (${receipt.staffName})`,
       dates,
+      ctz: 'Europe/Istanbul',
       details: `Randevu Kodu: ${receipt.code}\nKuaför: ${receipt.staffName}\nHizmet: ${receipt.serviceName}\nÖdeme: Hizmet sonrası salonda (${formatMoney(receipt.price)})`,
-      location: state.salon.isletme_adi,
+      location: addr,
     });
     return `https://calendar.google.com/calendar/render?${params.toString()}`;
   }
 
   function downloadIcs(receipt) {
+    const addr = state.salon.konum_adres
+      ? `${state.salon.isletme_adi}, ${state.salon.konum_adres}`
+      : state.salon.isletme_adi;
+    const summary = escapeIcsText(`${state.salon.isletme_adi} — ${receipt.serviceName} (${receipt.staffName})`);
+    const desc = escapeIcsText(`Kuaför ${receipt.staffName} • Randevu Kodu: ${receipt.code}`);
+    const loc = escapeIcsText(addr);
     const ics = [
       'BEGIN:VCALENDAR',
       'VERSION:2.0',
       'PRODID:-//Frutti Kuafor//Randevu//TR',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH',
       'BEGIN:VEVENT',
       `UID:frutti-${receipt.code}@metinruzgar.com`,
       `DTSTAMP:${toIcsUtcStamp(new Date().toISOString())}`,
       `DTSTART:${toIcsUtcStamp(receipt.startIso)}`,
       `DTEND:${toIcsUtcStamp(receipt.endIso)}`,
-      `SUMMARY:${state.salon.isletme_adi} — ${receipt.serviceName}`,
-      `DESCRIPTION:Kuaför ${receipt.staffName} • Randevu Kodu: ${receipt.code}`,
-      `LOCATION:${state.salon.isletme_adi}`,
+      `SUMMARY:${summary}`,
+      `DESCRIPTION:${desc}`,
+      `LOCATION:${loc}`,
+      'STATUS:CONFIRMED',
+      'BEGIN:VALARM',
+      'TRIGGER:-PT30M',
+      'ACTION:DISPLAY',
+      `DESCRIPTION:${summary}`,
+      'END:VALARM',
       'END:VEVENT',
       'END:VCALENDAR',
     ].join('\r\n');
@@ -897,7 +955,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   // ==================== EVENT HANDLERS ====================
@@ -1044,8 +1102,18 @@
     el.submitBookingBtn.addEventListener('click', handleSubmitBooking);
 
     // Calendar download
-    el.appleCalBtn.addEventListener('click', () => {
-      if (state.lastReceipt) downloadIcs(state.lastReceipt);
+    el.appleCalBtn.addEventListener('click', (e) => {
+      if (!state.lastReceipt) {
+        e.preventDefault();
+        return;
+      }
+      if (!CONFIG.API_BASE_URL) {
+        e.preventDefault();
+        downloadIcs(state.lastReceipt);
+        showToast('Takvim dosyası indirildi');
+      } else {
+        showToast('Takvim dosyası açılıyor...');
+      }
     });
 
     // Reset
