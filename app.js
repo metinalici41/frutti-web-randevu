@@ -1,0 +1,853 @@
+(() => {
+  const URL_PARAMS = new URLSearchParams(window.location.search);
+  const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1';
+  const PARAM_SALON = (URL_PARAMS.get('salon') || '').trim();
+  const PARAM_TEL = (URL_PARAMS.get('tel') || '').trim();
+  const PARAM_NAME = (URL_PARAMS.get('ad') || '').trim();
+
+  const CONFIG = {
+    // ?demo=1 ile açıldığında (video stüdyosu) veritabanına dokunmadan demo modunda çalışır.
+    API_BASE_URL: IS_DEMO_MODE ? '' : 'https://n8n.metinruzgar.com/webhook',
+    ISLETME_ID: PARAM_SALON || 'frutti_kuafor',
+    WHATSAPP_NUMBER: '905315464120',
+  };
+
+  const DEFAULT_SALON = {
+    isletme_id: 'frutti_kuafor',
+    isletme_adi: 'FRUTTİ KUAFÖR',
+    adres: 'Merkez Şube • Pzt–Cmt 09:00 – 19:00',
+    acilis_saat: 9,
+    kapanis_saat: 19,
+  };
+
+  const DEFAULT_SERVICES = [
+    { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Tıraşı', sure_dakika: 45, fiyat_tl: 500 },
+    { hizmet_id: 'sakal_tirasi', hizmet_adi: 'Sakal Tıraşı', sure_dakika: 30, fiyat_tl: 300 },
+    { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç + Sakal', sure_dakika: 60, fiyat_tl: 700 },
+    { hizmet_id: 'yikama_fon', hizmet_adi: 'Yıkama + Fön', sure_dakika: 30, fiyat_tl: 250 },
+    { hizmet_id: 'sac_sakal_maske', hizmet_adi: 'Saç + Sakal + Maske', sure_dakika: 90, fiyat_tl: 950 },
+    { hizmet_id: 'damat_paketi', hizmet_adi: 'Damat Tıraşı / Bakım Paketi', sure_dakika: 120, fiyat_tl: 2500 },
+    { hizmet_id: 'vip_paketi', hizmet_adi: 'VIP Bakım Paketi', sure_dakika: 180, fiyat_tl: 3500 },
+  ];
+
+  const DEFAULT_STAFF = [
+    { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Salon Sahibi', kisaltma: 'MT' },
+    { calisan_id: 'tayfun_001', calisan_adi: 'Tayfun', unvan: 'Kuaför', kisaltma: 'TY' },
+  ];
+
+  const MONTHS_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+  const MONTHS_LONG = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+  const DAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
+  const DAYS_LONG = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+  const state = {
+    step: 1,
+    salon: { ...DEFAULT_SALON },
+    services: [...DEFAULT_SERVICES],
+    staff: [...DEFAULT_STAFF],
+    selectedServiceId: null,
+    selectedStaffId: DEFAULT_STAFF[0].calisan_id,
+    selectedDateIso: null,
+    selectedSlot: null,
+    availableSlots: [],
+    lastReceipt: null,
+    submitting: false,
+  };
+
+  // ==================== ISTANBUL TIME HELPERS ====================
+  function getIstanbulNowParts() {
+    const now = new Date();
+    const fmt = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'Europe/Istanbul',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    const parts = Object.fromEntries(fmt.formatToParts(now).map((p) => [p.type, p.value]));
+    return {
+      year: Number(parts.year),
+      month: Number(parts.month),
+      day: Number(parts.day),
+      hour: Number(parts.hour === '24' ? '00' : parts.hour),
+      minute: Number(parts.minute),
+      dateIso: `${parts.year}-${parts.month}-${parts.day}`,
+    };
+  }
+
+  function buildUpcomingDays(count = 14) {
+    const nowIst = getIstanbulNowParts();
+    const baseUtc = new Date(Date.UTC(nowIst.year, nowIst.month - 1, nowIst.day));
+    const days = [];
+
+    for (let i = 0; i < count; i += 1) {
+      const d = new Date(baseUtc.getTime() + i * 86400000);
+      const y = d.getUTCFullYear();
+      const m = d.getUTCMonth() + 1;
+      const day = d.getUTCDate();
+      const dow = d.getUTCDay(); // 0 = Sunday
+      const iso = `${y}-${String(m).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      days.push({
+        iso,
+        year: y,
+        month: m,
+        day,
+        dow,
+        isSunday: dow === 0,
+        dowLabel: DAYS_SHORT[dow],
+        dowLong: DAYS_LONG[dow],
+        monthLabel: MONTHS_SHORT[m - 1],
+        monthLong: MONTHS_LONG[m - 1],
+      });
+    }
+    return days;
+  }
+
+  function formatMoney(amount) {
+    return `${new Intl.NumberFormat('tr-TR').format(Number(amount) || 0)} ₺`;
+  }
+
+  function formatMinutesToHHMM(totalMins) {
+    const h = Math.floor(totalMins / 60);
+    const m = totalMins % 60;
+    return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+  }
+
+  function normalizePhoneTo90(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    if (digits.startsWith('90') && digits.length === 12) return digits;
+    if (digits.startsWith('0') && digits.length === 11) return `9${digits}`;
+    if (digits.startsWith('5') && digits.length === 10) return `90${digits}`;
+    return digits;
+  }
+
+  function formatPhoneInput(raw) {
+    let digits = String(raw || '').replace(/\D/g, '');
+    if (digits.startsWith('90') && digits.length > 10) {
+      digits = `0${digits.slice(2)}`;
+    }
+    if (digits.startsWith('5')) {
+      digits = `0${digits}`;
+    }
+    digits = digits.slice(0, 11);
+    const parts = [
+      digits.slice(0, 4),
+      digits.slice(4, 7),
+      digits.slice(7, 9),
+      digits.slice(9, 11),
+    ].filter(Boolean);
+    return parts.join(' ');
+  }
+
+  // ==================== DOM REFERENCES ====================
+  const el = {
+    toast: document.getElementById('toast'),
+    screens: {
+      1: document.getElementById('step-1'),
+      2: document.getElementById('step-2'),
+      3: document.getElementById('step-3'),
+      4: document.getElementById('step-4'),
+    },
+    salonName: document.getElementById('salonName'),
+    salonAddressText: document.getElementById('salonAddressText'),
+    serviceCountLabel: document.getElementById('serviceCountLabel'),
+    serviceList: document.getElementById('serviceList'),
+    staffPreviewList: document.getElementById('staffPreviewList'),
+    step1Footer: document.getElementById('step1Footer'),
+    selectedServiceChips: document.getElementById('selectedServiceChips'),
+    footerServiceSummary: document.getElementById('footerServiceSummary'),
+    footerServicePrice: document.getElementById('footerServicePrice'),
+    toStep2Btn: document.getElementById('toStep2Btn'),
+    favBtn: document.getElementById('favBtn'),
+    shareBtn: document.getElementById('shareBtn'),
+
+    backToStep1Btn: document.getElementById('backToStep1Btn'),
+    bannerServiceName: document.getElementById('bannerServiceName'),
+    bannerServiceDuration: document.getElementById('bannerServiceDuration'),
+    bannerServicePrice: document.getElementById('bannerServicePrice'),
+    staffSelector: document.getElementById('staffSelector'),
+    dateStrip: document.getElementById('dateStrip'),
+    timeGrid: document.getElementById('timeGrid'),
+    slotStatusHint: document.getElementById('slotStatusHint'),
+    miniSalonTitle: document.getElementById('miniSalonTitle'),
+    step2FooterSummary: document.getElementById('step2FooterSummary'),
+    step2FooterPrice: document.getElementById('step2FooterPrice'),
+    toStep3Btn: document.getElementById('toStep3Btn'),
+
+    backToStep2Btn: document.getElementById('backToStep2Btn'),
+    confirmServiceName: document.getElementById('confirmServiceName'),
+    confirmMetaLine: document.getElementById('confirmMetaLine'),
+    confirmServicePrice: document.getElementById('confirmServicePrice'),
+    confirmDateTimeLine: document.getElementById('confirmDateTimeLine'),
+    confirmTotalPrice: document.getElementById('confirmTotalPrice'),
+    customerName: document.getElementById('customerName'),
+    customerPhone: document.getElementById('customerPhone'),
+    kvkkCheck: document.getElementById('kvkkCheck'),
+    formError: document.getElementById('formError'),
+    submitBookingBtn: document.getElementById('submitBookingBtn'),
+
+    receiptCode: document.getElementById('receiptCode'),
+    receiptSalon: document.getElementById('receiptSalon'),
+    receiptStaff: document.getElementById('receiptStaff'),
+    receiptService: document.getElementById('receiptService'),
+    receiptDate: document.getElementById('receiptDate'),
+    receiptTime: document.getElementById('receiptTime'),
+    receiptCustomer: document.getElementById('receiptCustomer'),
+    receiptTotal: document.getElementById('receiptTotal'),
+    waCancelLink: document.getElementById('waCancelLink'),
+    appleCalBtn: document.getElementById('appleCalBtn'),
+    googleCalBtn: document.getElementById('googleCalBtn'),
+    newBookingBtn: document.getElementById('newBookingBtn'),
+  };
+
+  let toastTimer = null;
+  function showToast(msg) {
+    el.toast.textContent = msg;
+    el.toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => {
+      el.toast.classList.remove('show');
+    }, 2400);
+  }
+
+  function getSelectedService() {
+    return state.services.find((s) => s.hizmet_id === state.selectedServiceId) || null;
+  }
+
+  function getSelectedStaff() {
+    return state.staff.find((s) => s.calisan_id === state.selectedStaffId) || state.staff[0];
+  }
+
+  function goToStep(stepNum) {
+    state.step = stepNum;
+    Object.entries(el.screens).forEach(([k, node]) => {
+      node.classList.toggle('screen-active', Number(k) === stepNum);
+    });
+    window.scrollTo({ top: 0, behavior: 'auto' });
+  }
+
+  // ==================== API / SLOT LOGIC ====================
+  async function loadSalonInfoFromApiIfEnabled() {
+    if (!CONFIG.API_BASE_URL) return;
+    try {
+      const url = `${CONFIG.API_BASE_URL.replace(/\/$/, '')}/web-salon-bilgisi?isletme_id=${encodeURIComponent(CONFIG.ISLETME_ID)}`;
+      const res = await fetch(url);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.isletme_adi) {
+        state.salon.isletme_adi = data.isletme_adi.toLocaleUpperCase('tr-TR');
+      }
+      if (Array.isArray(data.hizmetler) && data.hizmetler.length > 0) {
+        const priceLookup = Object.fromEntries(DEFAULT_SERVICES.map((s) => [s.hizmet_id, s.fiyat_tl]));
+        state.services = data.hizmetler.map((h) => ({
+          hizmet_id: h.hizmet_id,
+          hizmet_adi: h.hizmet_adi,
+          sure_dakika: Number(h.sure_dakika),
+          fiyat_tl: h.fiyat_tl !== null && h.fiyat_tl !== undefined
+            ? Number(h.fiyat_tl)
+            : (priceLookup[h.hizmet_id] || 500),
+        }));
+      }
+      if (Array.isArray(data.calisanlar) && data.calisanlar.length > 0) {
+        state.staff = data.calisanlar.map((c, idx) => ({
+          calisan_id: c.calisan_id,
+          calisan_adi: c.calisan_adi,
+          unvan: idx === 0 ? 'Salon Sahibi' : 'Kuaför',
+          kisaltma: c.calisan_adi.slice(0, 2).toLocaleUpperCase('tr-TR'),
+        }));
+        state.selectedStaffId = state.staff[0].calisan_id;
+      }
+      renderSalonHeader();
+      renderServices();
+      renderStaffPreview();
+    } catch {
+      if (CONFIG.API_BASE_URL) {
+        showToast('Canlı bağlantı kurulamadı, demo verisi gösteriliyor');
+      }
+    }
+  }
+
+  function buildDemoSlots(dateIso, staffId, durationMins) {
+    const nowIst = getIstanbulNowParts();
+    const isToday = dateIso === nowIst.dateIso;
+    const nowTotalMins = nowIst.hour * 60 + nowIst.minute;
+    const closeMins = 19 * 60;
+    const busySet = staffId === 'tayfun_001'
+      ? new Set(['10:00', '14:30', '16:00'])
+      : new Set(['11:00', '15:30']);
+
+    const slots = [];
+    for (let mins = 9 * 60; mins + durationMins <= closeMins; mins += 30) {
+      const label = formatMinutesToHHMM(mins);
+      if (isToday && mins <= nowTotalMins + 15) continue;
+      const endMins = mins + durationMins;
+      const endLabel = formatMinutesToHHMM(endMins);
+      slots.push({
+        saat: label,
+        bitis_saat: endLabel,
+        baslangic: `${dateIso}T${label}:00+03:00`,
+        bitis: `${dateIso}T${endLabel}:00+03:00`,
+        uygun: !busySet.has(label),
+      });
+    }
+    return slots;
+  }
+
+  async function fetchSlotsForCurrentSelection() {
+    const service = getSelectedService();
+    const staff = getSelectedStaff();
+    if (!service || !staff || !state.selectedDateIso) return;
+
+    if (!CONFIG.API_BASE_URL) {
+      state.availableSlots = buildDemoSlots(state.selectedDateIso, staff.calisan_id, service.sure_dakika);
+      renderTimeGrid();
+      return;
+    }
+
+    el.slotStatusHint.textContent = 'Kontrol ediliyor...';
+    el.timeGrid.innerHTML = '<div class="time-empty">Uygun saatler getiriliyor...</div>';
+
+    try {
+      const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
+      const qs = new URLSearchParams({
+        isletme_id: CONFIG.ISLETME_ID,
+        calisan_id: staff.calisan_id,
+        hizmet_id: service.hizmet_id,
+        tarih: state.selectedDateIso,
+      });
+      const res = await fetch(`${base}/web-uygun-saatler?${qs.toString()}`);
+      const data = await res.json();
+      if (!res.ok || !Array.isArray(data.uygun_saatler)) {
+        state.availableSlots = [];
+      } else {
+        state.availableSlots = data.uygun_saatler.map((s) => ({
+          saat: s.saat,
+          bitis_saat: s.bitis_saat || '',
+          baslangic: s.baslangic,
+          bitis: s.bitis,
+          uygun: s.uygun !== false,
+        }));
+      }
+    } catch {
+      state.availableSlots = buildDemoSlots(state.selectedDateIso, staff.calisan_id, service.sure_dakika);
+    }
+
+    el.slotStatusHint.textContent = '30 dk aralıklar';
+    renderTimeGrid();
+  }
+
+  // ==================== RENDERING ====================
+  function renderSalonHeader() {
+    el.salonName.textContent = state.salon.isletme_adi;
+    el.salonAddressText.textContent = state.salon.adres;
+    el.miniSalonTitle.textContent = state.salon.isletme_adi;
+    el.serviceCountLabel.textContent = `${state.services.length} hizmet`;
+  }
+
+  function renderServices() {
+    el.serviceList.innerHTML = state.services
+      .map((s) => {
+        const selected = state.selectedServiceId === s.hizmet_id;
+        const iconSvg = selected
+          ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
+          : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
+
+        return `
+          <div class="service-card ${selected ? 'selected' : ''}" data-service-id="${s.hizmet_id}" role="button" tabindex="0" aria-pressed="${selected}">
+            <div class="service-info">
+              <div class="service-name">${s.hizmet_adi}</div>
+              <span class="service-duration">
+                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                ${s.sure_dakika} dk
+              </span>
+            </div>
+            <div class="service-right">
+              <span class="service-price">${formatMoney(s.fiyat_tl)}</span>
+              <span class="service-add-btn" aria-hidden="true">${iconSvg}</span>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+
+    const service = getSelectedService();
+    if (!service) {
+      el.step1Footer.classList.add('hidden');
+      return;
+    }
+
+    el.step1Footer.classList.remove('hidden');
+    el.selectedServiceChips.innerHTML = `
+      <span class="service-chip">
+        ${service.hizmet_adi}
+        <button type="button" class="chip-remove" id="clearServiceChipBtn" aria-label="Hizmeti kaldır">&times;</button>
+      </span>
+    `;
+    el.footerServiceSummary.textContent = `1 hizmet · ${service.sure_dakika} dk`;
+    el.footerServicePrice.textContent = formatMoney(service.fiyat_tl);
+
+    document.getElementById('clearServiceChipBtn').addEventListener('click', (e) => {
+      e.stopPropagation();
+      state.selectedServiceId = null;
+      renderServices();
+    });
+  }
+
+  function renderStaffPreview() {
+    el.staffPreviewList.innerHTML = state.staff
+      .map(
+        (c) => `
+        <div class="staff-preview-card">
+          <div class="staff-avatar">${c.kisaltma}</div>
+          <div>
+            <div class="staff-name">${c.calisan_adi}</div>
+            <div class="staff-role">${c.unvan} &bull; Pzt–Cmt 09:00–19:00</div>
+          </div>
+        </div>
+      `,
+      )
+      .join('');
+  }
+
+  function renderStep2HeaderAndStaff() {
+    const service = getSelectedService();
+    if (!service) return;
+    el.bannerServiceName.textContent = service.hizmet_adi;
+    el.bannerServiceDuration.textContent = `${service.sure_dakika} dk`;
+    el.bannerServicePrice.textContent = formatMoney(service.fiyat_tl);
+    el.step2FooterPrice.textContent = formatMoney(service.fiyat_tl);
+
+    el.staffSelector.innerHTML = state.staff
+      .map(
+        (c) => `
+        <button type="button" class="staff-pill ${c.calisan_id === state.selectedStaffId ? 'selected' : ''}" data-staff-id="${c.calisan_id}">
+          <span class="staff-avatar">${c.kisaltma}</span>
+          <span>
+            <span class="staff-name" style="display:block;">${c.calisan_adi}</span>
+            <span class="staff-role" style="display:block;">${c.unvan}</span>
+          </span>
+        </button>
+      `,
+      )
+      .join('');
+  }
+
+  function renderDateStrip() {
+    const days = buildUpcomingDays(14);
+    const openDays = days.filter((d) => !d.isSunday);
+    if (!state.selectedDateIso || !openDays.some((d) => d.iso === state.selectedDateIso)) {
+      state.selectedDateIso = openDays[0].iso;
+    }
+
+    el.dateStrip.innerHTML = days
+      .map((d) => {
+        const selected = d.iso === state.selectedDateIso;
+        return `
+          <button type="button" class="date-card ${selected ? 'selected' : ''}" data-date-iso="${d.iso}" ${d.isSunday ? 'disabled' : ''}>
+            <span class="date-dow">${d.dowLabel}</span>
+            <span class="date-day">${d.day}</span>
+            ${d.isSunday ? '<span class="date-closed-tag">Kapalı</span>' : `<span class="date-month">${d.monthLabel}</span>`}
+          </button>
+        `;
+      })
+      .join('');
+  }
+
+  function renderTimeGrid() {
+    const openCount = state.availableSlots.filter((s) => s.uygun).length;
+    if (state.availableSlots.length === 0 || openCount === 0) {
+      el.timeGrid.innerHTML = '<div class="time-empty">Bu gün için uygun saat kalmadı. Başka bir tarih veya kuaför seçebilirsiniz.</div>';
+      state.selectedSlot = null;
+      updateStep2Footer();
+      return;
+    }
+
+    if (state.selectedSlot && !state.availableSlots.some((s) => s.saat === state.selectedSlot.saat && s.uygun)) {
+      state.selectedSlot = null;
+    }
+
+    el.timeGrid.innerHTML = state.availableSlots
+      .map((slot) => {
+        const selected = state.selectedSlot && state.selectedSlot.saat === slot.saat;
+        return `
+          <button
+            type="button"
+            class="time-slot ${selected ? 'selected' : ''}"
+            data-time-slot="${slot.saat}"
+            ${slot.uygun ? '' : 'disabled'}
+          >${slot.saat}</button>
+        `;
+      })
+      .join('');
+
+    updateStep2Footer();
+  }
+
+  function updateStep2Footer() {
+    const service = getSelectedService();
+    const days = buildUpcomingDays(14);
+    const dayObj = days.find((d) => d.iso === state.selectedDateIso);
+
+    if (!state.selectedSlot || !dayObj) {
+      el.step2FooterSummary.textContent = dayObj
+        ? `${dayObj.dowLabel}, ${dayObj.day} ${dayObj.monthLabel} · Saat seçin`
+        : 'Tarih ve saat seçiniz';
+      el.toStep3Btn.disabled = true;
+      el.toStep3Btn.textContent = 'Saat Seçin';
+      return;
+    }
+
+    el.step2FooterSummary.textContent = `${dayObj.dowLabel}, ${dayObj.day} ${dayObj.monthLabel}, ${state.selectedSlot.saat}`;
+    el.step2FooterPrice.textContent = formatMoney(service?.fiyat_tl || 0);
+    el.toStep3Btn.disabled = false;
+    el.toStep3Btn.textContent = 'Devam Et';
+  }
+
+  function populateStep3() {
+    const service = getSelectedService();
+    const staff = getSelectedStaff();
+    const days = buildUpcomingDays(14);
+    const dayObj = days.find((d) => d.iso === state.selectedDateIso);
+    if (!service || !staff || !dayObj || !state.selectedSlot) return;
+
+    const endHour = state.selectedSlot.bitis_saat || computeEndTimeLabel(state.selectedSlot.saat, service.sure_dakika);
+    el.confirmServiceName.textContent = service.hizmet_adi;
+    el.confirmMetaLine.textContent = `${staff.calisan_adi} • ${service.sure_dakika} dakika`;
+    el.confirmServicePrice.textContent = formatMoney(service.fiyat_tl);
+    el.confirmTotalPrice.textContent = formatMoney(service.fiyat_tl);
+    el.confirmDateTimeLine.textContent = `${dayObj.day} ${dayObj.monthLong} ${dayObj.dowLong} • ${state.selectedSlot.saat} – ${endHour}`;
+    el.formError.classList.add('hidden');
+  }
+
+  function computeEndTimeLabel(startHHMM, durationMins) {
+    const [h, m] = startHHMM.split(':').map(Number);
+    return formatMinutesToHHMM(h * 60 + m + durationMins);
+  }
+
+  function renderReceipt(receipt) {
+    state.lastReceipt = receipt;
+    el.receiptCode.textContent = receipt.code;
+    el.receiptSalon.textContent = state.salon.isletme_adi;
+    el.receiptStaff.textContent = receipt.staffName;
+    el.receiptService.textContent = receipt.serviceName;
+    el.receiptDate.textContent = receipt.dateLabel;
+    el.receiptTime.textContent = receipt.timeRange;
+    el.receiptCustomer.textContent = receipt.customerName;
+    el.receiptTotal.textContent = formatMoney(receipt.price);
+
+    el.waCancelLink.href = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent('iptal')}`;
+    el.googleCalBtn.href = buildGoogleCalendarUrl(receipt);
+  }
+
+  function toIcsUtcStamp(isoStr) {
+    const d = new Date(isoStr);
+    return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
+  }
+
+  function buildGoogleCalendarUrl(receipt) {
+    const dates = `${toIcsUtcStamp(receipt.startIso)}/${toIcsUtcStamp(receipt.endIso)}`;
+    const params = new URLSearchParams({
+      action: 'TEMPLATE',
+      text: `${state.salon.isletme_adi} — ${receipt.serviceName} (${receipt.staffName})`,
+      dates,
+      details: `Randevu Kodu: ${receipt.code}\nKuaför: ${receipt.staffName}\nHizmet: ${receipt.serviceName}\nÖdeme: Hizmet sonrası salonda (${formatMoney(receipt.price)})`,
+      location: state.salon.isletme_adi,
+    });
+    return `https://calendar.google.com/calendar/render?${params.toString()}`;
+  }
+
+  function downloadIcs(receipt) {
+    const ics = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//Frutti Kuafor//Randevu//TR',
+      'BEGIN:VEVENT',
+      `UID:frutti-${receipt.code}@metinruzgar.com`,
+      `DTSTAMP:${toIcsUtcStamp(new Date().toISOString())}`,
+      `DTSTART:${toIcsUtcStamp(receipt.startIso)}`,
+      `DTEND:${toIcsUtcStamp(receipt.endIso)}`,
+      `SUMMARY:${state.salon.isletme_adi} — ${receipt.serviceName}`,
+      `DESCRIPTION:Kuaför ${receipt.staffName} • Randevu Kodu: ${receipt.code}`,
+      `LOCATION:${state.salon.isletme_adi}`,
+      'END:VEVENT',
+      'END:VCALENDAR',
+    ].join('\r\n');
+
+    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `frutti-randevu-${receipt.code}.ics`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+  }
+
+  // ==================== EVENT HANDLERS ====================
+  function bindEvents() {
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const target = btn.dataset.tab;
+        document.querySelectorAll('.tab-btn').forEach((b) => {
+          const active = b.dataset.tab === target;
+          b.classList.toggle('active', active);
+          b.setAttribute('aria-selected', String(active));
+        });
+        document.querySelectorAll('.tab-panel').forEach((p) => {
+          p.classList.toggle('active', p.id === `tab-${target}`);
+        });
+      });
+    });
+
+    el.favBtn.addEventListener('click', () => {
+      const liked = el.favBtn.classList.toggle('liked');
+      el.favBtn.setAttribute('aria-pressed', String(liked));
+      showToast(liked ? 'Salon favorilere eklendi' : 'Favorilerden çıkarıldı');
+    });
+
+    el.shareBtn.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard) {
+          await navigator.clipboard.writeText(window.location.href);
+        }
+        showToast('Randevu bağlantısı kopyalandı');
+      } catch {
+        showToast('Bağlantı paylaşıma hazır');
+      }
+    });
+
+    // Service selection
+    el.serviceList.addEventListener('click', (e) => {
+      const card = e.target.closest('.service-card');
+      if (!card) return;
+      const id = card.dataset.serviceId;
+      state.selectedServiceId = state.selectedServiceId === id ? null : id;
+      renderServices();
+    });
+
+    // Step 1 -> Step 2
+    el.toStep2Btn.addEventListener('click', () => {
+      if (!getSelectedService()) return;
+      state.selectedSlot = null;
+      renderStep2HeaderAndStaff();
+      renderDateStrip();
+      goToStep(2);
+      fetchSlotsForCurrentSelection();
+    });
+
+    // Step 2 Back
+    el.backToStep1Btn.addEventListener('click', () => goToStep(1));
+
+    // Staff selection
+    el.staffSelector.addEventListener('click', (e) => {
+      const pill = e.target.closest('.staff-pill');
+      if (!pill) return;
+      const id = pill.dataset.staffId;
+      if (id === state.selectedStaffId) return;
+      state.selectedStaffId = id;
+      state.selectedSlot = null;
+      renderStep2HeaderAndStaff();
+      fetchSlotsForCurrentSelection();
+    });
+
+    // Date selection
+    el.dateStrip.addEventListener('click', (e) => {
+      const card = e.target.closest('.date-card');
+      if (!card || card.disabled) return;
+      const iso = card.dataset.dateIso;
+      if (iso === state.selectedDateIso) return;
+      state.selectedDateIso = iso;
+      state.selectedSlot = null;
+      renderDateStrip();
+      fetchSlotsForCurrentSelection();
+    });
+
+    // Time slot selection
+    el.timeGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.time-slot');
+      if (!btn || btn.disabled) return;
+      const saat = btn.dataset.timeSlot;
+      const slotObj = state.availableSlots.find((s) => s.saat === saat && s.uygun);
+      if (!slotObj) return;
+      state.selectedSlot = slotObj;
+      renderTimeGrid();
+    });
+
+    // Step 2 -> Step 3
+    el.toStep3Btn.addEventListener('click', () => {
+      if (!state.selectedSlot) return;
+      populateStep3();
+      goToStep(3);
+    });
+
+    // Step 3 Back
+    el.backToStep2Btn.addEventListener('click', () => goToStep(2));
+
+    // Phone mask
+    el.customerPhone.addEventListener('input', () => {
+      el.customerPhone.value = formatPhoneInput(el.customerPhone.value);
+    });
+
+    // Submit booking
+    el.submitBookingBtn.addEventListener('click', handleSubmitBooking);
+
+    // Calendar download
+    el.appleCalBtn.addEventListener('click', () => {
+      if (state.lastReceipt) downloadIcs(state.lastReceipt);
+    });
+
+    // Reset
+    el.newBookingBtn.addEventListener('click', resetFlow);
+  }
+
+  async function handleSubmitBooking() {
+    if (state.submitting) return;
+    el.formError.classList.add('hidden');
+
+    const name = el.customerName.value.trim().replace(/\s+/g, ' ');
+    const phone90 = normalizePhoneTo90(el.customerPhone.value);
+    const consent = el.kvkkCheck.checked;
+
+    if (name.length < 2) {
+      el.formError.textContent = 'Lütfen adınızı ve soyadınızı yazın.';
+      el.formError.classList.remove('hidden');
+      return;
+    }
+    if (!/^905[0-9]{9}$/.test(phone90)) {
+      el.formError.textContent = 'Lütfen geçerli bir cep telefonu numarası girin (05XX XXX XX XX).';
+      el.formError.classList.remove('hidden');
+      return;
+    }
+    if (!consent) {
+      el.formError.textContent = 'Devam etmek için bilgilendirme onay kutusunu işaretleyin.';
+      el.formError.classList.remove('hidden');
+      return;
+    }
+
+    const service = getSelectedService();
+    const staff = getSelectedStaff();
+    const days = buildUpcomingDays(14);
+    const dayObj = days.find((d) => d.iso === state.selectedDateIso);
+    if (!service || !staff || !dayObj || !state.selectedSlot) return;
+
+    const endHHMM = state.selectedSlot.bitis_saat || computeEndTimeLabel(state.selectedSlot.saat, service.sure_dakika);
+    const timeRange = `${state.selectedSlot.saat} – ${endHHMM}`;
+    const dateLabel = `${dayObj.day} ${dayObj.monthLong} ${dayObj.year}`;
+
+    if (!CONFIG.API_BASE_URL) {
+      const code = String(Math.floor(40000 + Math.random() * 59000));
+      renderReceipt({
+        code,
+        staffName: staff.calisan_adi,
+        serviceName: service.hizmet_adi,
+        dateLabel,
+        timeRange,
+        customerName: name,
+        price: service.fiyat_tl,
+        startIso: state.selectedSlot.baslangic,
+        endIso: state.selectedSlot.bitis,
+      });
+      goToStep(4);
+      return;
+    }
+
+    state.submitting = true;
+    el.submitBookingBtn.disabled = true;
+    el.submitBookingBtn.textContent = 'Randevu Oluşturuluyor...';
+
+    try {
+      const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
+      const res = await fetch(`${base}/web-randevu-olustur`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({
+          isletme_id: CONFIG.ISLETME_ID,
+          calisan_id: staff.calisan_id,
+          hizmet_id: service.hizmet_id,
+          baslangic: state.selectedSlot.baslangic,
+          musteri_adi: name,
+          musteri_telefon: phone90,
+        }),
+      });
+      const data = await res.json();
+
+      if (res.status === 409) {
+        goToStep(2);
+        await fetchSlotsForCurrentSelection();
+        showToast(data.message || 'Seçilen saat doldu, lütfen başka bir saat seçin.');
+        return;
+      }
+
+      if (!res.ok || !data.ok) {
+        el.formError.textContent = data.message || 'Randevu kaydedilemedi. Lütfen tekrar deneyin.';
+        el.formError.classList.remove('hidden');
+        return;
+      }
+
+      const finalPrice = data.fiyat_tl !== null && data.fiyat_tl !== undefined
+        ? Number(data.fiyat_tl)
+        : service.fiyat_tl;
+
+      renderReceipt({
+        code: String(data.randevu_id),
+        staffName: data.calisan_adi || staff.calisan_adi,
+        serviceName: data.hizmet_adi || service.hizmet_adi,
+        dateLabel,
+        timeRange,
+        customerName: name,
+        price: finalPrice,
+        startIso: data.baslangic || state.selectedSlot.baslangic,
+        endIso: data.bitis || state.selectedSlot.bitis,
+      });
+      goToStep(4);
+    } catch {
+      el.formError.textContent = 'Sunucuya ulaşılamadı. Lütfen bağlantınızı kontrol edin.';
+      el.formError.classList.remove('hidden');
+    } finally {
+      state.submitting = false;
+      el.submitBookingBtn.disabled = false;
+      el.submitBookingBtn.textContent = 'Randevuyu Onayla';
+    }
+  }
+
+  function applyUrlPrefills() {
+    if (PARAM_TEL) {
+      el.customerPhone.value = formatPhoneInput(PARAM_TEL);
+    }
+    if (PARAM_NAME) {
+      el.customerName.value = PARAM_NAME;
+    }
+  }
+
+  function resetFlow() {
+    state.selectedServiceId = null;
+    state.selectedStaffId = state.staff[0].calisan_id;
+    state.selectedDateIso = null;
+    state.selectedSlot = null;
+    state.lastReceipt = null;
+    el.customerName.value = '';
+    el.customerPhone.value = '';
+    applyUrlPrefills();
+    el.kvkkCheck.checked = false;
+    el.formError.classList.add('hidden');
+    renderServices();
+    goToStep(1);
+  }
+
+  // ==================== INIT ====================
+  renderSalonHeader();
+  renderServices();
+  renderStaffPreview();
+  applyUrlPrefills();
+  bindEvents();
+  loadSalonInfoFromApiIfEnabled();
+
+  window.FruttiApp = {
+    reset: resetFlow,
+    getState: () => ({ ...state }),
+  };
+})();
