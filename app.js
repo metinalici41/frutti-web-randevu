@@ -852,8 +852,7 @@
     el.receiptTotal.textContent = formatMoney(receipt.price);
 
     el.waCancelLink.href = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent('iptal')}`;
-    el.googleCalBtn.href = buildGoogleCalendarUrl(receipt);
-    el.appleCalBtn.href = CONFIG.API_BASE_URL ? buildIcsEndpointUrl(receipt) : '#';
+    if (el.googleCalBtn) el.googleCalBtn.href = buildGoogleCalendarUrl(receipt);
   }
 
   function parseTimestampSafe(isoStr) {
@@ -884,7 +883,7 @@
       .replace(/;/g, '\\;');
   }
 
-  function buildIcsEndpointUrl(receipt) {
+  function buildIcsEndpointUrl(receipt, forceDownload) {
     const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
     const addr = state.salon.konum_adres
       ? `${state.salon.isletme_adi}, ${state.salon.konum_adres}`
@@ -897,7 +896,32 @@
       aciklama: `Kuaför: ${receipt.staffName}\nHizmet: ${receipt.serviceName}\nRandevu Kodu: ${receipt.code}\nÖdeme: Hizmet sonrası salonda (${formatMoney(receipt.price)})`,
       konum: addr,
     });
+    if (forceDownload) params.set('dl', '1');
     return `${base}/web-takvim-ics?${params.toString()}`;
+  }
+
+  function triggerSilentCalendarSave(receipt) {
+    if (!receipt) return;
+    if (!CONFIG.API_BASE_URL) {
+      downloadIcs(receipt);
+      showToast('Takvim kaydı indirildi');
+      return;
+    }
+    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
+      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    if (isIos) {
+      window.location.href = buildIcsEndpointUrl(receipt, false);
+      return;
+    }
+    const iframe = document.createElement('iframe');
+    iframe.style.display = 'none';
+    iframe.setAttribute('aria-hidden', 'true');
+    iframe.src = buildIcsEndpointUrl(receipt, true);
+    document.body.appendChild(iframe);
+    setTimeout(() => {
+      if (iframe.parentNode) iframe.remove();
+    }, 15000);
+    showToast('Takvim kaydı indirildi');
   }
 
   function buildGoogleCalendarUrl(receipt) {
@@ -1101,20 +1125,15 @@
     // Submit booking
     el.submitBookingBtn.addEventListener('click', handleSubmitBooking);
 
-    // Calendar download
-    el.appleCalBtn.addEventListener('click', (e) => {
-      if (!state.lastReceipt) {
+    // Calendar save without opening a new tab
+    if (el.appleCalBtn) {
+      el.appleCalBtn.addEventListener('click', (e) => {
         e.preventDefault();
-        return;
-      }
-      if (!CONFIG.API_BASE_URL) {
-        e.preventDefault();
-        downloadIcs(state.lastReceipt);
-        showToast('Takvim dosyası indirildi');
-      } else {
-        showToast('Takvim dosyası açılıyor...');
-      }
-    });
+        if (state.lastReceipt) {
+          triggerSilentCalendarSave(state.lastReceipt);
+        }
+      });
+    }
 
     // Reset
     el.newBookingBtn.addEventListener('click', resetFlow);
