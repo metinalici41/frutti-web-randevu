@@ -510,7 +510,7 @@ input {
 
 .gallery-tile {
   position: relative;
-  height: 168px;
+  height: 186px;
   border-radius: 14px;
   overflow: hidden;
   padding: 0;
@@ -519,6 +519,7 @@ input {
   cursor: pointer;
   text-align: left;
   font-family: inherit;
+  box-shadow: 0 4px 14px rgba(18, 60, 44, 0.08);
   transition: transform 0.14s ease, box-shadow 0.16s ease;
 }
 

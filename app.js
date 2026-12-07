@@ -582,13 +582,8 @@
     el.galleryGrid.innerHTML = items
       .map(
         (item) => `
-        <button type="button" class="gallery-tile" data-gallery-id="${item.id}">
+        <button type="button" class="gallery-tile" data-gallery-id="${item.id}" aria-label="${item.title}">
           <img src="${item.img}" alt="${item.title}" loading="lazy" />
-          <div class="gallery-tile-scrim" aria-hidden="true"></div>
-          <div class="gallery-tile-meta">
-            <span class="gallery-tile-title">${item.title}</span>
-            <span class="gallery-tile-tag">${item.subtitle}</span>
-          </div>
         </button>
       `,
       )
