@@ -80,7 +80,7 @@
   ];
 
   const DEFAULT_STAFF = [
-    { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Salon Sahibi', kisaltma: 'MT', kategori: 'erkek' },
+    { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Kuaför', kisaltma: 'MT', kategori: 'erkek' },
     { calisan_id: 'tayfun_001', calisan_adi: 'Tayfun', unvan: 'Erkek Kuaförü', kisaltma: 'TY', kategori: 'erkek' },
     { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan' },
     { calisan_id: 'selin_001', calisan_adi: 'Selin', unvan: 'Saç & Renklendirme Uzmanı', kisaltma: 'SL', kategori: 'bayan' },
@@ -349,7 +349,7 @@
           const kategori = normalizeCategory(c.kategori);
           const defaultRole = kategori === 'bayan'
             ? 'Bayan Kuaförü'
-            : (idx === 0 && c.calisan_id === 'metin_001' ? 'Salon Sahibi' : 'Erkek Kuaförü');
+            : (idx === 0 && c.calisan_id === 'metin_001' ? 'Kuaför' : 'Erkek Kuaförü');
           return {
             calisan_id: c.calisan_id,
             calisan_adi: c.calisan_adi,
