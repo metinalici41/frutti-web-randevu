@@ -99,9 +99,9 @@
         <!-- Tabs -->
         <div class="tabs-bar" role="tablist" aria-label="Salon Bölümleri">
           <button type="button" class="tab-btn active" data-tab="hizmetler" role="tab" aria-selected="true">Hizmetler</button>
-          <button type="button" class="tab-btn" data-tab="detaylar" role="tab" aria-selected="false">Detaylar</button>
-          <button type="button" class="tab-btn" data-tab="galeri" role="tab" aria-selected="false">Galeri</button>
           <button type="button" class="tab-btn" data-tab="personel" role="tab" aria-selected="false">Personel</button>
+          <button type="button" class="tab-btn" data-tab="galeri" role="tab" aria-selected="false">Galeri</button>
+          <button type="button" class="tab-btn" data-tab="konum" role="tab" aria-selected="false">Konum</button>
         </div>
       </div>
 
@@ -115,23 +115,9 @@
         <div id="serviceList" class="service-list"></div>
       </div>
 
-      <!-- Tab: Detaylar -->
-      <div id="tab-detaylar" class="tab-panel">
-        <div class="info-card">
-          <h3 class="info-card-title">Çalışma Saatleri</h3>
-          <div class="hours-grid">
-            <div class="hours-row"><span>Pazartesi – Cumartesi</span><strong>09:00 – 19:00</strong></div>
-            <div class="hours-row closed"><span>Pazar</span><strong>Kapalı</strong></div>
-          </div>
-        </div>
-        <div class="info-card">
-          <h3 class="info-card-title">Ödeme ve İptal</h3>
-          <p class="info-card-text">Ödeme randevu sonrası salonda alınır. Planlarınız değişirse WhatsApp üzerinden tek mesajla ücretsiz iptal edebilirsiniz.</p>
-        </div>
-        <div class="info-card">
-          <h3 class="info-card-title">Konum ve İletişim</h3>
-          <p class="info-card-text">Frutti Kuaför Merkez Şube. Randevunuz onaylandığında konum ve hatırlatma bilgileri WhatsApp üzerinden iletilir.</p>
-        </div>
+      <!-- Tab: Personel -->
+      <div id="tab-personel" class="tab-panel">
+        <div id="staffPreviewList" class="staff-preview-list"></div>
       </div>
 
       <!-- Tab: Galeri -->
@@ -144,9 +130,46 @@
         </div>
       </div>
 
-      <!-- Tab: Personel -->
-      <div id="tab-personel" class="tab-panel">
-        <div id="staffPreviewList" class="staff-preview-list"></div>
+      <!-- Tab: Konum -->
+      <div id="tab-konum" class="tab-panel">
+        <div class="map-card">
+          <div class="map-frame-wrap">
+            <iframe
+              id="salonMapFrame"
+              class="map-iframe"
+              title="Frutti Kuaför Konum Haritası"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+              src="https://maps.google.com/maps?q=40.7654,29.9408&amp;z=16&amp;hl=tr&amp;output=embed"
+            ></iframe>
+          </div>
+          <div class="map-card-body">
+            <div class="map-address-row">
+              <div class="map-pin-badge" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
+              <div>
+                <div class="map-title" id="salonMapTitle">FRUTTİ KUAFÖR</div>
+                <div class="map-sub" id="salonMapAddress">İzmit Merkez, Kocaeli</div>
+              </div>
+            </div>
+            <div class="map-actions">
+              <a id="googleMapsBtn" class="map-action-btn map-action-btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=40.7654,29.9408" target="_blank" rel="noopener noreferrer">Google Haritalar</a>
+              <a id="appleMapsBtn" class="map-action-btn" href="https://maps.apple.com/?ll=40.7654,29.9408&amp;q=FRUTT%C4%B0%20KUAF%C3%96R" target="_blank" rel="noopener noreferrer">Apple Haritalar</a>
+              <a id="yandexMapsBtn" class="map-action-btn" href="https://yandex.com.tr/maps/?pt=29.9408,40.7654&amp;z=16&amp;l=map" target="_blank" rel="noopener noreferrer">Yandex Maps</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3 class="info-card-title">Çalışma Saatleri &amp; Bilgi</h3>
+          <div class="hours-grid">
+            <div class="hours-row"><span>Pazartesi – Cumartesi</span><strong>09:00 – 19:00</strong></div>
+            <div class="hours-row closed"><span>Pazar</span><strong>Kapalı</strong></div>
+          </div>
+          <p class="info-card-text" style="margin-top:10px;">Ödeme randevu sonrası salonda alınır. Onaylanan randevunuzun konumu ve hatırlatması WhatsApp'tan iletilir.</p>
+        </div>
       </div>
 
       <!-- Sticky Bottom Selection Sheet -->

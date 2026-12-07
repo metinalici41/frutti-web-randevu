@@ -58,6 +58,9 @@
     isletme_adi: 'FRUTTİ KUAFÖR',
     adres: 'Çalışma saatleri • Pzt–Cmt 09:00 – 19:00',
     aktif_kategoriler: ['erkek', 'bayan'],
+    konum_lat: 40.7654,
+    konum_lng: 29.9408,
+    konum_adres: 'İzmit Merkez, Kocaeli',
     acilis_saat: 9,
     kapanis_saat: 19,
   };
@@ -217,6 +220,12 @@
     serviceCountLabel: document.getElementById('serviceCountLabel'),
     serviceList: document.getElementById('serviceList'),
     staffPreviewList: document.getElementById('staffPreviewList'),
+    salonMapFrame: document.getElementById('salonMapFrame'),
+    salonMapTitle: document.getElementById('salonMapTitle'),
+    salonMapAddress: document.getElementById('salonMapAddress'),
+    googleMapsBtn: document.getElementById('googleMapsBtn'),
+    appleMapsBtn: document.getElementById('appleMapsBtn'),
+    yandexMapsBtn: document.getElementById('yandexMapsBtn'),
     step1Footer: document.getElementById('step1Footer'),
     selectedServiceChips: document.getElementById('selectedServiceChips'),
     footerServiceSummary: document.getElementById('footerServiceSummary'),
@@ -327,6 +336,13 @@
       const data = await res.json();
       if (data.isletme_adi) {
         state.salon.isletme_adi = data.isletme_adi.toLocaleUpperCase('tr-TR');
+      }
+      if (data.konum_lat && data.konum_lng) {
+        state.salon.konum_lat = Number(data.konum_lat);
+        state.salon.konum_lng = Number(data.konum_lng);
+      }
+      if (data.konum_adres) {
+        state.salon.konum_adres = data.konum_adres;
       }
       if (!PARAM_KATEGORILER && Array.isArray(data.aktif_kategoriler) && data.aktif_kategoriler.length > 0) {
         state.activeCategories = normalizeActiveCategories(data.aktif_kategoriler);
@@ -460,6 +476,31 @@
       .join('');
   }
 
+  function renderSalonLocation() {
+    const lat = Number(state.salon.konum_lat) || DEFAULT_SALON.konum_lat;
+    const lng = Number(state.salon.konum_lng) || DEFAULT_SALON.konum_lng;
+    const title = state.salon.isletme_adi || DEFAULT_SALON.isletme_adi;
+    const addr = state.salon.konum_adres || DEFAULT_SALON.konum_adres;
+
+    if (el.salonMapTitle) el.salonMapTitle.textContent = title;
+    if (el.salonMapAddress) el.salonMapAddress.textContent = addr;
+    if (el.salonMapFrame) {
+      const targetSrc = `https://maps.google.com/maps?q=${lat},${lng}&z=16&hl=tr&output=embed`;
+      if (el.salonMapFrame.getAttribute('src') !== targetSrc) {
+        el.salonMapFrame.setAttribute('src', targetSrc);
+      }
+    }
+    if (el.googleMapsBtn) {
+      el.googleMapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+    }
+    if (el.appleMapsBtn) {
+      el.appleMapsBtn.href = `https://maps.apple.com/?ll=${lat},${lng}&q=${encodeURIComponent(title)}`;
+    }
+    if (el.yandexMapsBtn) {
+      el.yandexMapsBtn.href = `https://yandex.com.tr/maps/?pt=${lng},${lat}&z=16&l=map`;
+    }
+  }
+
   function renderSalonHeader() {
     const meta = CATEGORY_META[state.selectedCategory] || CATEGORY_META.erkek;
     const visibleServices = getVisibleServices();
@@ -471,6 +512,7 @@
     }
     el.serviceCountLabel.textContent = `${visibleServices.length} hizmet`;
     renderCategoryBadges();
+    renderSalonLocation();
   }
 
   function renderServices() {
