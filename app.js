@@ -38,14 +38,17 @@
     frutti: 'frutti_kuafor',
     frutti_kuafor: 'frutti_kuafor',
   };
-  const PATH_SEGMENT = window.location.pathname
+  const PATH_SEGMENTS = window.location.pathname
     .replace(/^\/+|\/+$/g, '')
-    .split('/')[0]
-    .trim()
-    .toLowerCase();
+    .split('/')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const PATH_SEGMENT = (PATH_SEGMENTS[0] || '').toLowerCase();
   const PATH_SALON = PATH_SEGMENT && !PATH_SEGMENT.includes('.')
     ? (SALON_SLUGS[PATH_SEGMENT] || PATH_SEGMENT)
     : '';
+  const RAW_PATH_KOD = (PATH_SEGMENTS[1] || '').toLowerCase();
+  const PARAM_KOD = (URL_PARAMS.get('kod') || (/^[a-f0-9]{8,32}$/.test(RAW_PATH_KOD) ? RAW_PATH_KOD : '')).trim().toLowerCase();
 
   const CONFIG = {
     // ?demo=1 ile açıldığında (video stüdyosu) veritabanına dokunmadan demo modunda çalışır.
@@ -131,6 +134,7 @@
     availableSlots: [],
     lastReceipt: null,
     submitting: false,
+    prefilledPhone: PARAM_TEL || '',
   };
 
   // ==================== ISTANBUL TIME HELPERS ====================
@@ -356,12 +360,19 @@
   async function loadSalonInfoFromApiIfEnabled() {
     if (!CONFIG.API_BASE_URL) return;
     try {
-      const url = `${CONFIG.API_BASE_URL.replace(/\/$/, '')}/web-salon-bilgisi?isletme_id=${encodeURIComponent(CONFIG.ISLETME_ID)}`;
+      const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
+      const qs = new URLSearchParams({ isletme_id: CONFIG.ISLETME_ID });
+      if (PARAM_KOD) qs.set('kod', PARAM_KOD);
+      const url = `${base}/web-salon-bilgisi?${qs.toString()}`;
       const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
       if (data.isletme_adi) {
         state.salon.isletme_adi = data.isletme_adi.toLocaleUpperCase('tr-TR');
+      }
+      if (data.musteri_telefon) {
+        state.prefilledPhone = String(data.musteri_telefon).trim();
+        applyUrlPrefills();
       }
       if (data.konum_lat && data.konum_lng) {
         state.salon.konum_lat = Number(data.konum_lat);
@@ -821,6 +832,7 @@
     el.confirmTotalPrice.textContent = formatMoney(service.fiyat_tl);
     el.confirmDateTimeLine.textContent = `${dayObj.day} ${dayObj.monthLong} ${dayObj.dowLong} • ${state.selectedSlot.saat} – ${endHour}`;
     el.formError.classList.add('hidden');
+    applyUrlPrefills();
   }
 
   function computeEndTimeLabel(startHHMM, durationMins) {
@@ -1151,10 +1163,11 @@
   }
 
   function applyUrlPrefills() {
-    if (PARAM_TEL) {
-      el.customerPhone.value = formatPhoneInput(PARAM_TEL);
+    const phoneSource = state.prefilledPhone || PARAM_TEL;
+    if (phoneSource && !el.customerPhone.value.trim()) {
+      el.customerPhone.value = formatPhoneInput(phoneSource);
     }
-    if (PARAM_NAME) {
+    if (PARAM_NAME && !el.customerName.value.trim()) {
       el.customerName.value = PARAM_NAME;
     }
   }
