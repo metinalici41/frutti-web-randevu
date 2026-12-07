@@ -4,35 +4,86 @@
   const PARAM_SALON = (URL_PARAMS.get('salon') || '').trim();
   const PARAM_TEL = (URL_PARAMS.get('tel') || '').trim();
   const PARAM_NAME = (URL_PARAMS.get('ad') || '').trim();
+  const PARAM_KATEGORILER = (URL_PARAMS.get('kategoriler') || '').trim();
+  const PARAM_KATEGORI = (URL_PARAMS.get('kategori') || '').trim().toLowerCase();
+
+  const CATEGORY_META = {
+    erkek: { label: 'Erkek', heading: 'Erkek Kuaförü' },
+    bayan: { label: 'Bayan', heading: 'Bayan Kuaförü' },
+  };
+
+  function normalizeCategory(val) {
+    const clean = String(val || '').trim().toLowerCase();
+    if (clean === 'bayan') return 'bayan';
+    if (clean === 'ikisi') return 'ikisi';
+    return 'erkek';
+  }
+
+  function normalizeActiveCategories(list) {
+    const raw = Array.isArray(list)
+      ? list
+      : String(list || '').split(',').map((s) => s.trim()).filter(Boolean);
+    const seen = new Set();
+    raw.forEach((item) => {
+      const clean = String(item || '').trim().toLowerCase();
+      if (clean === 'erkek' || clean === 'bayan') {
+        seen.add(clean);
+      }
+    });
+    return seen.size > 0 ? Array.from(seen) : ['erkek'];
+  }
+
+  const SALON_SLUGS = {
+    frutti: 'frutti_kuafor',
+    frutti_kuafor: 'frutti_kuafor',
+  };
+  const PATH_SEGMENT = window.location.pathname
+    .replace(/^\/+|\/+$/g, '')
+    .split('/')[0]
+    .trim()
+    .toLowerCase();
+  const PATH_SALON = PATH_SEGMENT && !PATH_SEGMENT.includes('.')
+    ? (SALON_SLUGS[PATH_SEGMENT] || PATH_SEGMENT)
+    : '';
 
   const CONFIG = {
     // ?demo=1 ile açıldığında (video stüdyosu) veritabanına dokunmadan demo modunda çalışır.
     API_BASE_URL: IS_DEMO_MODE ? '' : 'https://n8n.metinruzgar.com/webhook',
-    ISLETME_ID: PARAM_SALON || 'frutti_kuafor',
+    ISLETME_ID: PARAM_SALON || PATH_SALON || 'frutti_kuafor',
     WHATSAPP_NUMBER: '905315464120',
   };
 
   const DEFAULT_SALON = {
     isletme_id: 'frutti_kuafor',
     isletme_adi: 'FRUTTİ KUAFÖR',
-    adres: 'Merkez Şube • Pzt–Cmt 09:00 – 19:00',
+    adres: 'Çalışma saatleri • Pzt–Cmt 09:00 – 19:00',
+    aktif_kategoriler: ['erkek', 'bayan'],
     acilis_saat: 9,
     kapanis_saat: 19,
   };
 
   const DEFAULT_SERVICES = [
-    { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Tıraşı', sure_dakika: 45, fiyat_tl: 500 },
-    { hizmet_id: 'sakal_tirasi', hizmet_adi: 'Sakal Tıraşı', sure_dakika: 30, fiyat_tl: 300 },
-    { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç + Sakal', sure_dakika: 60, fiyat_tl: 700 },
-    { hizmet_id: 'yikama_fon', hizmet_adi: 'Yıkama + Fön', sure_dakika: 30, fiyat_tl: 250 },
-    { hizmet_id: 'sac_sakal_maske', hizmet_adi: 'Saç + Sakal + Maske', sure_dakika: 90, fiyat_tl: 950 },
-    { hizmet_id: 'damat_paketi', hizmet_adi: 'Damat Tıraşı / Bakım Paketi', sure_dakika: 120, fiyat_tl: 2500 },
-    { hizmet_id: 'vip_paketi', hizmet_adi: 'VIP Bakım Paketi', sure_dakika: 180, fiyat_tl: 3500 },
+    { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Tıraşı', sure_dakika: 45, fiyat_tl: 500, kategori: 'erkek' },
+    { hizmet_id: 'sakal_tirasi', hizmet_adi: 'Sakal Tıraşı', sure_dakika: 30, fiyat_tl: 300, kategori: 'erkek' },
+    { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç + Sakal', sure_dakika: 60, fiyat_tl: 700, kategori: 'erkek' },
+    { hizmet_id: 'yikama_fon', hizmet_adi: 'Yıkama + Fön', sure_dakika: 30, fiyat_tl: 250, kategori: 'erkek' },
+    { hizmet_id: 'sac_sakal_maske', hizmet_adi: 'Saç + Sakal + Maske', sure_dakika: 90, fiyat_tl: 950, kategori: 'erkek' },
+    { hizmet_id: 'damat_paketi', hizmet_adi: 'Damat Tıraşı / Bakım Paketi', sure_dakika: 120, fiyat_tl: 2500, kategori: 'erkek' },
+    { hizmet_id: 'vip_paketi', hizmet_adi: 'VIP Bakım Paketi', sure_dakika: 180, fiyat_tl: 3500, kategori: 'erkek' },
+    { hizmet_id: 'bayan_sac_kesim', hizmet_adi: 'Saç Kesimi & Yıkama', sure_dakika: 45, fiyat_tl: 700, kategori: 'bayan' },
+    { hizmet_id: 'bayan_fon', hizmet_adi: 'Fön & Şekillendirme', sure_dakika: 30, fiyat_tl: 350, kategori: 'bayan' },
+    { hizmet_id: 'bayan_dip_boya', hizmet_adi: 'Dip Boya', sure_dakika: 90, fiyat_tl: 1200, kategori: 'bayan' },
+    { hizmet_id: 'bayan_komple_boya', hizmet_adi: 'Komple Boya', sure_dakika: 120, fiyat_tl: 2000, kategori: 'bayan' },
+    { hizmet_id: 'bayan_ombre_balyaj', hizmet_adi: 'Ombre / Balyaj', sure_dakika: 180, fiyat_tl: 4500, kategori: 'bayan' },
+    { hizmet_id: 'bayan_keratin_bakim', hizmet_adi: 'Keratin & Saç Bakımı', sure_dakika: 90, fiyat_tl: 2500, kategori: 'bayan' },
+    { hizmet_id: 'bayan_gelin_basi', hizmet_adi: 'Gelin Saçı & Makyaj', sure_dakika: 180, fiyat_tl: 6500, kategori: 'bayan' },
   ];
 
   const DEFAULT_STAFF = [
-    { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Salon Sahibi', kisaltma: 'MT' },
-    { calisan_id: 'tayfun_001', calisan_adi: 'Tayfun', unvan: 'Kuaför', kisaltma: 'TY' },
+    { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Salon Sahibi', kisaltma: 'MT', kategori: 'erkek' },
+    { calisan_id: 'tayfun_001', calisan_adi: 'Tayfun', unvan: 'Erkek Kuaförü', kisaltma: 'TY', kategori: 'erkek' },
+    { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan' },
+    { calisan_id: 'selin_001', calisan_adi: 'Selin', unvan: 'Saç & Renklendirme Uzmanı', kisaltma: 'SL', kategori: 'bayan' },
   ];
 
   const MONTHS_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
@@ -40,13 +91,22 @@
   const DAYS_SHORT = ['Paz', 'Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt'];
   const DAYS_LONG = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
 
+  const initialCategories = PARAM_KATEGORILER
+    ? normalizeActiveCategories(PARAM_KATEGORILER)
+    : [...DEFAULT_SALON.aktif_kategoriler];
+  const initialSelectedCategory = initialCategories.includes(PARAM_KATEGORI)
+    ? PARAM_KATEGORI
+    : initialCategories[0];
+
   const state = {
     step: 1,
-    salon: { ...DEFAULT_SALON },
+    salon: { ...DEFAULT_SALON, aktif_kategoriler: initialCategories },
+    activeCategories: initialCategories,
+    selectedCategory: initialSelectedCategory,
     services: [...DEFAULT_SERVICES],
     staff: [...DEFAULT_STAFF],
     selectedServiceId: null,
-    selectedStaffId: DEFAULT_STAFF[0].calisan_id,
+    selectedStaffId: DEFAULT_STAFF.find((c) => c.kategori === initialSelectedCategory || c.kategori === 'ikisi')?.calisan_id || null,
     selectedDateIso: null,
     selectedSlot: null,
     availableSlots: [],
@@ -152,6 +212,8 @@
     },
     salonName: document.getElementById('salonName'),
     salonAddressText: document.getElementById('salonAddressText'),
+    categoryBadges: document.getElementById('categoryBadges'),
+    serviceSectionHeading: document.getElementById('serviceSectionHeading'),
     serviceCountLabel: document.getElementById('serviceCountLabel'),
     serviceList: document.getElementById('serviceList'),
     staffPreviewList: document.getElementById('staffPreviewList'),
@@ -212,12 +274,39 @@
     }, 2400);
   }
 
+  function getVisibleServices() {
+    return state.services.filter((s) => normalizeCategory(s.kategori) === state.selectedCategory);
+  }
+
+  function getVisibleStaff() {
+    return state.staff.filter((c) => {
+      const cat = normalizeCategory(c.kategori);
+      return cat === state.selectedCategory || cat === 'ikisi';
+    });
+  }
+
+  function syncSelectionToCategory() {
+    if (!state.activeCategories.includes(state.selectedCategory)) {
+      state.selectedCategory = state.activeCategories[0] || 'erkek';
+    }
+    const visibleServices = getVisibleServices();
+    if (state.selectedServiceId && !visibleServices.some((s) => s.hizmet_id === state.selectedServiceId)) {
+      state.selectedServiceId = null;
+    }
+    const visibleStaff = getVisibleStaff();
+    if (!visibleStaff.some((c) => c.calisan_id === state.selectedStaffId)) {
+      state.selectedStaffId = visibleStaff[0]?.calisan_id || null;
+      state.selectedSlot = null;
+    }
+  }
+
   function getSelectedService() {
-    return state.services.find((s) => s.hizmet_id === state.selectedServiceId) || null;
+    return getVisibleServices().find((s) => s.hizmet_id === state.selectedServiceId) || null;
   }
 
   function getSelectedStaff() {
-    return state.staff.find((s) => s.calisan_id === state.selectedStaffId) || state.staff[0];
+    const visibleStaff = getVisibleStaff();
+    return visibleStaff.find((s) => s.calisan_id === state.selectedStaffId) || visibleStaff[0] || null;
   }
 
   function goToStep(stepNum) {
@@ -239,6 +328,10 @@
       if (data.isletme_adi) {
         state.salon.isletme_adi = data.isletme_adi.toLocaleUpperCase('tr-TR');
       }
+      if (!PARAM_KATEGORILER && Array.isArray(data.aktif_kategoriler) && data.aktif_kategoriler.length > 0) {
+        state.activeCategories = normalizeActiveCategories(data.aktif_kategoriler);
+        state.salon.aktif_kategoriler = [...state.activeCategories];
+      }
       if (Array.isArray(data.hizmetler) && data.hizmetler.length > 0) {
         const priceLookup = Object.fromEntries(DEFAULT_SERVICES.map((s) => [s.hizmet_id, s.fiyat_tl]));
         state.services = data.hizmetler.map((h) => ({
@@ -248,17 +341,25 @@
           fiyat_tl: h.fiyat_tl !== null && h.fiyat_tl !== undefined
             ? Number(h.fiyat_tl)
             : (priceLookup[h.hizmet_id] || 500),
+          kategori: normalizeCategory(h.kategori),
         }));
       }
       if (Array.isArray(data.calisanlar) && data.calisanlar.length > 0) {
-        state.staff = data.calisanlar.map((c, idx) => ({
-          calisan_id: c.calisan_id,
-          calisan_adi: c.calisan_adi,
-          unvan: idx === 0 ? 'Salon Sahibi' : 'Kuaför',
-          kisaltma: c.calisan_adi.slice(0, 2).toLocaleUpperCase('tr-TR'),
-        }));
-        state.selectedStaffId = state.staff[0].calisan_id;
+        state.staff = data.calisanlar.map((c, idx) => {
+          const kategori = normalizeCategory(c.kategori);
+          const defaultRole = kategori === 'bayan'
+            ? 'Bayan Kuaförü'
+            : (idx === 0 && c.calisan_id === 'metin_001' ? 'Salon Sahibi' : 'Erkek Kuaförü');
+          return {
+            calisan_id: c.calisan_id,
+            calisan_adi: c.calisan_adi,
+            unvan: c.unvan || defaultRole,
+            kisaltma: c.calisan_adi.slice(0, 2).toLocaleUpperCase('tr-TR'),
+            kategori,
+          };
+        });
       }
+      syncSelectionToCategory();
       renderSalonHeader();
       renderServices();
       renderStaffPreview();
@@ -274,9 +375,12 @@
     const isToday = dateIso === nowIst.dateIso;
     const nowTotalMins = nowIst.hour * 60 + nowIst.minute;
     const closeMins = 19 * 60;
-    const busySet = staffId === 'tayfun_001'
-      ? new Set(['10:00', '14:30', '16:00'])
-      : new Set(['11:00', '15:30']);
+    const busyMap = {
+      tayfun_001: ['10:00', '14:30', '16:00'],
+      elif_001: ['11:30', '15:00'],
+      selin_001: ['10:30', '14:00', '17:00'],
+    };
+    const busySet = new Set(busyMap[staffId] || ['11:00', '15:30']);
 
     const slots = [];
     for (let mins = 9 * 60; mins + durationMins <= closeMins; mins += 30) {
@@ -298,7 +402,13 @@
   async function fetchSlotsForCurrentSelection() {
     const service = getSelectedService();
     const staff = getSelectedStaff();
-    if (!service || !staff || !state.selectedDateIso) return;
+    if (!service || !state.selectedDateIso) return;
+    if (!staff) {
+      state.availableSlots = [];
+      state.selectedSlot = null;
+      renderTimeGrid();
+      return;
+    }
 
     if (!CONFIG.API_BASE_URL) {
       state.availableSlots = buildDemoSlots(state.selectedDateIso, staff.calisan_id, service.sure_dakika);
@@ -339,15 +449,34 @@
   }
 
   // ==================== RENDERING ====================
+  function renderCategoryBadges() {
+    if (!el.categoryBadges) return;
+    el.categoryBadges.innerHTML = state.activeCategories
+      .map((cat) => {
+        const active = cat === state.selectedCategory;
+        const label = CATEGORY_META[cat]?.label || cat;
+        return `<button type="button" class="tag-pill category-pill ${active ? 'active' : ''}" data-category="${cat}" role="tab" aria-selected="${active}">${label}</button>`;
+      })
+      .join('');
+  }
+
   function renderSalonHeader() {
+    const meta = CATEGORY_META[state.selectedCategory] || CATEGORY_META.erkek;
+    const visibleServices = getVisibleServices();
     el.salonName.textContent = state.salon.isletme_adi;
     el.salonAddressText.textContent = state.salon.adres;
     el.miniSalonTitle.textContent = state.salon.isletme_adi;
-    el.serviceCountLabel.textContent = `${state.services.length} hizmet`;
+    if (el.serviceSectionHeading) {
+      el.serviceSectionHeading.textContent = meta.heading;
+    }
+    el.serviceCountLabel.textContent = `${visibleServices.length} hizmet`;
+    renderCategoryBadges();
   }
 
   function renderServices() {
-    el.serviceList.innerHTML = state.services
+    const visibleServices = getVisibleServices();
+    el.serviceCountLabel.textContent = `${visibleServices.length} hizmet`;
+    el.serviceList.innerHTML = visibleServices
       .map((s) => {
         const selected = state.selectedServiceId === s.hizmet_id;
         const iconSvg = selected
@@ -396,7 +525,13 @@
   }
 
   function renderStaffPreview() {
-    el.staffPreviewList.innerHTML = state.staff
+    const visibleStaff = getVisibleStaff();
+    if (visibleStaff.length === 0) {
+      const label = CATEGORY_META[state.selectedCategory]?.label || '';
+      el.staffPreviewList.innerHTML = `<div class="staff-empty">${label} bölümü için aktif kuaför bulunamadı.</div>`;
+      return;
+    }
+    el.staffPreviewList.innerHTML = visibleStaff
       .map(
         (c) => `
         <div class="staff-preview-card">
@@ -414,12 +549,21 @@
   function renderStep2HeaderAndStaff() {
     const service = getSelectedService();
     if (!service) return;
+    const visibleStaff = getVisibleStaff();
+    if (!visibleStaff.some((c) => c.calisan_id === state.selectedStaffId)) {
+      state.selectedStaffId = visibleStaff[0]?.calisan_id || null;
+    }
     el.bannerServiceName.textContent = service.hizmet_adi;
     el.bannerServiceDuration.textContent = `${service.sure_dakika} dk`;
     el.bannerServicePrice.textContent = formatMoney(service.fiyat_tl);
     el.step2FooterPrice.textContent = formatMoney(service.fiyat_tl);
 
-    el.staffSelector.innerHTML = state.staff
+    if (visibleStaff.length === 0) {
+      el.staffSelector.innerHTML = '<div class="staff-empty">Bu bölüm için aktif personel tanımlı değil.</div>';
+      return;
+    }
+
+    el.staffSelector.innerHTML = visibleStaff
       .map(
         (c) => `
         <button type="button" class="staff-pill ${c.calisan_id === state.selectedStaffId ? 'selected' : ''}" data-staff-id="${c.calisan_id}">
@@ -588,6 +732,21 @@
 
   // ==================== EVENT HANDLERS ====================
   function bindEvents() {
+    // Erkek / Bayan category switch
+    if (el.categoryBadges) {
+      el.categoryBadges.addEventListener('click', (e) => {
+        const pill = e.target.closest('.category-pill');
+        if (!pill) return;
+        const nextCat = normalizeCategory(pill.dataset.category);
+        if (nextCat === state.selectedCategory || !state.activeCategories.includes(nextCat)) return;
+        state.selectedCategory = nextCat;
+        syncSelectionToCategory();
+        renderSalonHeader();
+        renderServices();
+        renderStaffPreview();
+      });
+    }
+
     // Tabs
     document.querySelectorAll('.tab-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
@@ -825,7 +984,7 @@
 
   function resetFlow() {
     state.selectedServiceId = null;
-    state.selectedStaffId = state.staff[0].calisan_id;
+    syncSelectionToCategory();
     state.selectedDateIso = null;
     state.selectedSlot = null;
     state.lastReceipt = null;
@@ -834,7 +993,9 @@
     applyUrlPrefills();
     el.kvkkCheck.checked = false;
     el.formError.classList.add('hidden');
+    renderSalonHeader();
     renderServices();
+    renderStaffPreview();
     goToStep(1);
   }
 

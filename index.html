@@ -4,10 +4,26 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Frutti Kuaför — Online Randevu</title>
+  <meta name="description" content="Frutti Kuaför Erkek &amp; Bayan Kuaförü online randevu. Müsait saatinizi 20 saniyede seçin, anında onay alın." />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta property="og:site_name" content="Frutti Kuaför" />
+  <meta property="og:title" content="Frutti Kuaför — Online Randevu" />
+  <meta property="og:description" content="Erkek &amp; Bayan Kuaförü · Müsait saatinizi 20 saniyede seçin, anında onay alın." />
+  <meta property="og:url" content="https://randevu.metinruzgar.com/" />
+  <meta property="og:image" content="https://randevu.metinruzgar.com/hero.jpg" />
+  <meta property="og:image:type" content="image/jpeg" />
+  <meta property="og:image:width" content="860" />
+  <meta property="og:image:height" content="480" />
+  <meta property="og:image:alt" content="Frutti Kuaför Online Randevu" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Frutti Kuaför — Online Randevu" />
+  <meta name="twitter:description" content="Erkek &amp; Bayan Kuaförü · Müsait saatinizi 20 saniyede seçin, anında onay alın." />
+  <meta name="twitter:image" content="https://randevu.metinruzgar.com/hero.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -70,16 +86,14 @@
 
       <!-- Salon Header Card -->
       <div class="salon-header">
-        <div class="breadcrumb">metinruzgar.com &middot; Kuaför &middot; Erkek</div>
         <h1 class="salon-title" id="salonName">FRUTTİ KUAFÖR</h1>
         <div class="salon-address">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-          <span id="salonAddressText">Merkez Şube &bull; Pzt–Cmt 09:00 – 19:00</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="salonAddressText">Çalışma saatleri &bull; Pzt–Cmt 09:00 – 19:00</span>
         </div>
-        <div class="salon-badges">
-          <span class="tag-pill">Erkek</span>
-          <span class="tag-pill">Berber</span>
-          <span class="tag-pill tag-pill-emerald">Anında Onay</span>
+        <div class="salon-badges" id="categoryBadges" role="tablist" aria-label="Bölüm Seçimi">
+          <button type="button" class="tag-pill category-pill active" data-category="erkek" role="tab" aria-selected="true">Erkek</button>
+          <button type="button" class="tag-pill category-pill" data-category="bayan" role="tab" aria-selected="false">Bayan</button>
         </div>
 
         <!-- Tabs -->
@@ -95,7 +109,7 @@
       <div id="tab-hizmetler" class="tab-panel active">
         <p class="panel-hint">İstediğiniz hizmeti seçerek devam edebilirsiniz.</p>
         <div class="section-heading-row">
-          <h2 class="section-heading">Berber</h2>
+          <h2 class="section-heading" id="serviceSectionHeading">Erkek Kuaförü</h2>
           <span class="section-count" id="serviceCountLabel">7 hizmet</span>
         </div>
         <div id="serviceList" class="service-list"></div>
@@ -353,6 +367,6 @@
     </section>
   </div>
 
-  <script src="app.js"></script>
+  <script src="/app.js"></script>
 </body>
 </html>
