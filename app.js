@@ -6,6 +6,7 @@
   const PARAM_NAME = (URL_PARAMS.get('ad') || '').trim();
   const PARAM_KATEGORILER = (URL_PARAMS.get('kategoriler') || '').trim();
   const PARAM_KATEGORI = (URL_PARAMS.get('kategori') || '').trim().toLowerCase();
+  const PARAM_DURUM = (URL_PARAMS.get('durum') || '').trim().toLowerCase();
 
   const CATEGORY_META = {
     erkek: { label: 'Erkek', heading: 'Erkek Kuaförü' },
@@ -214,6 +215,7 @@
       4: document.getElementById('step-4'),
     },
     salonName: document.getElementById('salonName'),
+    salonStatusBadge: document.getElementById('salonStatusBadge'),
     salonAddressText: document.getElementById('salonAddressText'),
     categoryBadges: document.getElementById('categoryBadges'),
     serviceSectionHeading: document.getElementById('serviceSectionHeading'),
@@ -501,6 +503,38 @@
     }
   }
 
+  function isSalonOpenNow() {
+    if (PARAM_DURUM === 'acik') return true;
+    if (PARAM_DURUM === 'kapali') return false;
+    const nowIst = getIstanbulNowParts();
+    const dow = new Date(Date.UTC(nowIst.year, nowIst.month - 1, nowIst.day)).getUTCDay();
+    if (dow === 0) return false;
+    const nowMins = nowIst.hour * 60 + nowIst.minute;
+    const openMins = (Number(state.salon.acilis_saat) || 9) * 60;
+    const closeMins = (Number(state.salon.kapanis_saat) || 19) * 60;
+    return nowMins >= openMins && nowMins < closeMins;
+  }
+
+  function renderSalonStatus() {
+    if (!el.salonStatusBadge) return;
+    const open = isSalonOpenNow();
+    el.salonStatusBadge.classList.toggle('status-open', open);
+    el.salonStatusBadge.classList.toggle('status-closed', !open);
+    const indicator = el.salonStatusBadge.querySelector('.status-indicator');
+    const label = el.salonStatusBadge.querySelector('.status-label');
+    if (open) {
+      if (indicator) indicator.innerHTML = '';
+      if (label) label.textContent = 'Açık';
+      el.salonStatusBadge.setAttribute('title', "Şu an açık • 19:00'a kadar");
+    } else {
+      if (indicator) {
+        indicator.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+      }
+      if (label) label.textContent = 'Kapalı';
+      el.salonStatusBadge.setAttribute('title', 'Şu an kapalı • Pzt–Cmt 09:00 – 19:00');
+    }
+  }
+
   function renderSalonHeader() {
     const meta = CATEGORY_META[state.selectedCategory] || CATEGORY_META.erkek;
     const visibleServices = getVisibleServices();
@@ -511,6 +545,7 @@
       el.serviceSectionHeading.textContent = meta.heading;
     }
     el.serviceCountLabel.textContent = `${visibleServices.length} hizmet`;
+    renderSalonStatus();
     renderCategoryBadges();
     renderSalonLocation();
   }
@@ -1048,6 +1083,7 @@
   applyUrlPrefills();
   bindEvents();
   loadSalonInfoFromApiIfEnabled();
+  setInterval(renderSalonStatus, 60000);
 
   window.FruttiApp = {
     reset: resetFlow,
