@@ -298,8 +298,6 @@
     receiptCustomer: document.getElementById('receiptCustomer'),
     receiptTotal: document.getElementById('receiptTotal'),
     waCancelLink: document.getElementById('waCancelLink'),
-    appleCalBtn: document.getElementById('appleCalBtn'),
-    googleCalBtn: document.getElementById('googleCalBtn'),
     newBookingBtn: document.getElementById('newBookingBtn'),
   };
 
@@ -852,125 +850,6 @@
     el.receiptTotal.textContent = formatMoney(receipt.price);
 
     el.waCancelLink.href = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent('iptal')}`;
-    if (el.googleCalBtn) el.googleCalBtn.href = buildGoogleCalendarUrl(receipt);
-  }
-
-  function parseTimestampSafe(isoStr) {
-    if (!isoStr) return null;
-    const raw = String(isoStr).trim();
-    let d = new Date(raw);
-    if (!Number.isNaN(d.getTime())) return d;
-    let normalized = raw.replace(' ', 'T');
-    if (/([+-]\d{2})$/.test(normalized)) {
-      normalized += ':00';
-    } else if (/([+-]\d{2})(\d{2})$/.test(normalized)) {
-      normalized = normalized.replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
-    }
-    d = new Date(normalized);
-    return Number.isNaN(d.getTime()) ? null : d;
-  }
-
-  function toIcsUtcStamp(isoStr) {
-    const d = parseTimestampSafe(isoStr) || new Date();
-    return d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}Z$/, 'Z');
-  }
-
-  function escapeIcsText(str) {
-    return String(str || '')
-      .replace(/\\/g, '\\\\')
-      .replace(/\r?\n/g, '\\n')
-      .replace(/,/g, '\\,')
-      .replace(/;/g, '\\;');
-  }
-
-  function buildIcsEndpointUrl(receipt, forceDownload) {
-    const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
-    const addr = state.salon.konum_adres
-      ? `${state.salon.isletme_adi}, ${state.salon.konum_adres}`
-      : state.salon.isletme_adi;
-    const params = new URLSearchParams({
-      kod: String(receipt.code || ''),
-      bas: String(receipt.startIso || ''),
-      bit: String(receipt.endIso || ''),
-      baslik: `${state.salon.isletme_adi} — ${receipt.serviceName} (${receipt.staffName})`,
-      aciklama: `Kuaför: ${receipt.staffName}\nHizmet: ${receipt.serviceName}\nRandevu Kodu: ${receipt.code}\nÖdeme: Hizmet sonrası salonda (${formatMoney(receipt.price)})`,
-      konum: addr,
-    });
-    if (forceDownload) params.set('dl', '1');
-    return `${base}/web-takvim-ics?${params.toString()}`;
-  }
-
-  function triggerSilentCalendarSave(receipt) {
-    if (!receipt) return;
-    if (!CONFIG.API_BASE_URL) {
-      downloadIcs(receipt);
-      showToast('Takvim kaydı indirildi');
-      return;
-    }
-    const isIos = /iPad|iPhone|iPod/.test(navigator.userAgent)
-      || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-    window.location.href = buildIcsEndpointUrl(receipt, !isIos);
-    if (!isIos) {
-      showToast('Takvim kaydı indiriliyor...');
-    }
-  }
-
-  function buildGoogleCalendarUrl(receipt) {
-    const dates = `${toIcsUtcStamp(receipt.startIso)}/${toIcsUtcStamp(receipt.endIso)}`;
-    const addr = state.salon.konum_adres
-      ? `${state.salon.isletme_adi}, ${state.salon.konum_adres}`
-      : state.salon.isletme_adi;
-    const params = new URLSearchParams({
-      action: 'TEMPLATE',
-      text: `${state.salon.isletme_adi} — ${receipt.serviceName} (${receipt.staffName})`,
-      dates,
-      ctz: 'Europe/Istanbul',
-      details: `Randevu Kodu: ${receipt.code}\nKuaför: ${receipt.staffName}\nHizmet: ${receipt.serviceName}\nÖdeme: Hizmet sonrası salonda (${formatMoney(receipt.price)})`,
-      location: addr,
-    });
-    return `https://calendar.google.com/calendar/render?${params.toString()}`;
-  }
-
-  function downloadIcs(receipt) {
-    const addr = state.salon.konum_adres
-      ? `${state.salon.isletme_adi}, ${state.salon.konum_adres}`
-      : state.salon.isletme_adi;
-    const summary = escapeIcsText(`${state.salon.isletme_adi} — ${receipt.serviceName} (${receipt.staffName})`);
-    const desc = escapeIcsText(`Kuaför ${receipt.staffName} • Randevu Kodu: ${receipt.code}`);
-    const loc = escapeIcsText(addr);
-    const ics = [
-      'BEGIN:VCALENDAR',
-      'VERSION:2.0',
-      'PRODID:-//Frutti Kuafor//Randevu//TR',
-      'CALSCALE:GREGORIAN',
-      'METHOD:PUBLISH',
-      'BEGIN:VEVENT',
-      `UID:frutti-${receipt.code}@metinruzgar.com`,
-      `DTSTAMP:${toIcsUtcStamp(new Date().toISOString())}`,
-      `DTSTART:${toIcsUtcStamp(receipt.startIso)}`,
-      `DTEND:${toIcsUtcStamp(receipt.endIso)}`,
-      `SUMMARY:${summary}`,
-      `DESCRIPTION:${desc}`,
-      `LOCATION:${loc}`,
-      'STATUS:CONFIRMED',
-      'BEGIN:VALARM',
-      'TRIGGER:-PT30M',
-      'ACTION:DISPLAY',
-      `DESCRIPTION:${summary}`,
-      'END:VALARM',
-      'END:VEVENT',
-      'END:VCALENDAR',
-    ].join('\r\n');
-
-    const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `frutti-randevu-${receipt.code}.ics`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 10000);
   }
 
   // ==================== EVENT HANDLERS ====================
@@ -1115,16 +994,6 @@
 
     // Submit booking
     el.submitBookingBtn.addEventListener('click', handleSubmitBooking);
-
-    // Calendar save without opening a new tab
-    if (el.appleCalBtn) {
-      el.appleCalBtn.addEventListener('click', (e) => {
-        e.preventDefault();
-        if (state.lastReceipt) {
-          triggerSilentCalendarSave(state.lastReceipt);
-        }
-      });
-    }
 
     // Reset
     el.newBookingBtn.addEventListener('click', resetFlow);
