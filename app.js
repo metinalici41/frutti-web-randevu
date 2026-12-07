@@ -54,7 +54,7 @@
     // ?demo=1 ile açıldığında (video stüdyosu) veritabanına dokunmadan demo modunda çalışır.
     API_BASE_URL: IS_DEMO_MODE ? '' : 'https://n8n.metinruzgar.com/webhook',
     ISLETME_ID: PARAM_SALON || PATH_SALON || 'frutti_kuafor',
-    WHATSAPP_NUMBER: '905315464120',
+    WHATSAPP_NUMBER: '905397851188',
   };
 
   const DEFAULT_SALON = {
