@@ -16,6 +16,9 @@
     data: null,
     editingAppt: null,
     editingCommissionStaff: null,
+    priceCategoryFilter: 'all',
+    pricesCollapsed: false,
+    editingService: null,
   };
 
   const el = {
@@ -38,6 +41,7 @@
     userSubtitle: document.getElementById('userSubtitle'),
     refreshBtn: document.getElementById('refreshBtn'),
     logoutBtn: document.getElementById('logoutBtn'),
+    scrollPricesBtn: document.getElementById('scrollPricesBtn'),
 
     presetRow: document.getElementById('presetRow'),
     startDateInput: document.getElementById('startDateInput'),
@@ -58,6 +62,11 @@
 
     staffSummaryCard: document.getElementById('staffSummaryCard'),
     staffSummaryList: document.getElementById('staffSummaryList'),
+    servicePricesCard: document.getElementById('servicePricesCard'),
+    togglePricesBtn: document.getElementById('togglePricesBtn'),
+    servicePricesBody: document.getElementById('servicePricesBody'),
+    priceCategoryTabs: document.getElementById('priceCategoryTabs'),
+    servicePricesList: document.getElementById('servicePricesList'),
     serviceBreakdownCount: document.getElementById('serviceBreakdownCount'),
     serviceBreakdownList: document.getElementById('serviceBreakdownList'),
 
@@ -87,6 +96,16 @@
     commissionModalError: document.getElementById('commissionModalError'),
     commissionCancelBtn: document.getElementById('commissionCancelBtn'),
     commissionSaveBtn: document.getElementById('commissionSaveBtn'),
+
+    priceModal: document.getElementById('priceModal'),
+    priceModalBackdrop: document.getElementById('priceModalBackdrop'),
+    priceModalClose: document.getElementById('priceModalClose'),
+    priceModalMeta: document.getElementById('priceModalMeta'),
+    priceForm: document.getElementById('priceForm'),
+    servicePriceInput: document.getElementById('servicePriceInput'),
+    priceModalError: document.getElementById('priceModalError'),
+    priceCancelBtn: document.getElementById('priceCancelBtn'),
+    priceSaveBtn: document.getElementById('priceSaveBtn'),
   };
 
   let toastTimer = null;
@@ -209,6 +228,10 @@
     return st || '—';
   }
 
+  function categoryLabel(kat) {
+    return kat === 'bayan' ? 'Bayan Kuaförü' : 'Erkek Kuaförü';
+  }
+
   function getFilteredAppointments() {
     const list = Array.isArray(state.data?.randevular) ? state.data.randevular : [];
     if (state.statusFilter === 'all') return list;
@@ -324,7 +347,49 @@
         .join('');
     }
 
+    renderServicePrices();
     renderAppointmentsList();
+  }
+
+  function renderServicePrices() {
+    const isAdmin = state.data?.kullanici?.yetki === 'yonetici';
+    const services = Array.isArray(state.data?.hizmetler) ? state.data.hizmetler : [];
+
+    if (!isAdmin || services.length === 0) {
+      el.servicePricesCard.classList.add('hidden');
+      el.scrollPricesBtn.classList.add('hidden');
+      el.servicePricesList.innerHTML = '';
+      return;
+    }
+
+    el.servicePricesCard.classList.remove('hidden');
+    el.scrollPricesBtn.classList.remove('hidden');
+    el.servicePricesBody.classList.toggle('hidden', state.pricesCollapsed);
+    el.togglePricesBtn.textContent = state.pricesCollapsed ? 'Göster' : 'Gizle';
+
+    const filtered = state.priceCategoryFilter === 'all'
+      ? services
+      : services.filter((s) => s.kategori === state.priceCategoryFilter);
+
+    if (filtered.length === 0) {
+      el.servicePricesList.innerHTML = '<div class="empty-state">Bu kategoride hizmet bulunmuyor.</div>';
+      return;
+    }
+
+    el.servicePricesList.innerHTML = filtered
+      .map((s) => `
+        <div class="service-price-item">
+          <div class="service-price-info">
+            <div class="service-price-name">${escapeHtml(s.hizmet_adi)}</div>
+            <div class="service-price-meta">${Number(s.sure_dakika || 0)} dk · ${escapeHtml(categoryLabel(s.kategori))}</div>
+          </div>
+          <div class="service-price-right">
+            <span class="service-price-val">${formatMoney(s.fiyat_tl)}</span>
+            <button type="button" class="btn-mini edit-service-price-btn" data-service-id="${escapeHtml(s.hizmet_id)}">Düzenle</button>
+          </div>
+        </div>
+      `)
+      .join('');
   }
 
   function renderAppointmentsList() {
@@ -452,6 +517,23 @@
   function closeCommissionModal() {
     state.editingCommissionStaff = null;
     el.commissionModal.classList.add('hidden');
+  }
+
+  function openPriceModal(hizmetId) {
+    const svc = (state.data?.hizmetler || []).find((s) => String(s.hizmet_id) === String(hizmetId));
+    if (!svc) return;
+    state.editingService = svc;
+    el.priceModalMeta.textContent = `${svc.hizmet_adi} · ${categoryLabel(svc.kategori)} (${Number(svc.sure_dakika || 0)} dk)`;
+    el.servicePriceInput.value = Number(svc.fiyat_tl ?? 0);
+    el.priceModalError.classList.add('hidden');
+    el.priceModal.classList.remove('hidden');
+    el.servicePriceInput.focus();
+    el.servicePriceInput.select();
+  }
+
+  function closePriceModal() {
+    state.editingService = null;
+    el.priceModal.classList.add('hidden');
   }
 
   // ==================== EVENTS ====================
@@ -619,6 +701,63 @@
   });
   [el.commissionModalBackdrop, el.commissionModalClose, el.commissionCancelBtn].forEach((node) => {
     if (node) node.addEventListener('click', closeCommissionModal);
+  });
+
+  el.scrollPricesBtn.addEventListener('click', () => {
+    state.pricesCollapsed = false;
+    renderServicePrices();
+    el.servicePricesCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  el.togglePricesBtn.addEventListener('click', () => {
+    state.pricesCollapsed = !state.pricesCollapsed;
+    renderServicePrices();
+  });
+
+  el.priceCategoryTabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('.status-tab');
+    if (!tab) return;
+    state.priceCategoryFilter = tab.dataset.cat || 'all';
+    el.priceCategoryTabs.querySelectorAll('.status-tab').forEach((t) => t.classList.toggle('active', t === tab));
+    renderServicePrices();
+  });
+
+  el.servicePricesList.addEventListener('click', (e) => {
+    const btn = e.target.closest('.edit-service-price-btn');
+    if (btn) openPriceModal(btn.dataset.serviceId);
+  });
+
+  el.priceForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!state.editingService) return;
+    el.priceModalError.classList.add('hidden');
+    const rawVal = el.servicePriceInput.value.trim();
+    const numVal = rawVal === '' ? NaN : Number(rawVal);
+    if (!Number.isFinite(numVal) || numVal < 0 || numVal > 100000) {
+      el.priceModalError.textContent = 'Fiyat 0 ile 100.000 TL arasında olmalıdır.';
+      el.priceModalError.classList.remove('hidden');
+      return;
+    }
+    el.priceSaveBtn.disabled = true;
+    try {
+      await apiPost('panel-fiyat-guncelle', {
+        token: state.token,
+        hizmet_id: state.editingService.hizmet_id,
+        fiyat_tl: Math.round(numVal),
+      });
+      closePriceModal();
+      showToast('Hizmet fiyatı güncellendi');
+      await loadReport();
+    } catch (err) {
+      el.priceModalError.textContent = err.message || 'Güncellenemedi.';
+      el.priceModalError.classList.remove('hidden');
+    } finally {
+      el.priceSaveBtn.disabled = false;
+    }
+  });
+
+  [el.priceModalBackdrop, el.priceModalClose, el.priceCancelBtn].forEach((node) => {
+    if (node) node.addEventListener('click', closePriceModal);
   });
 
   // ==================== INIT ====================
