@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css?v=20261208b" />
+  <link rel="stylesheet" href="/panel.css?v=20261208c" />
 </head>
 <body>
   <div class="panel-shell">
@@ -85,7 +85,7 @@
           </div>
         </div>
         <div class="topbar-actions">
-          <button type="button" id="scrollPricesBtn" class="btn-ghost hidden">Fiyatlar</button>
+          <button type="button" id="openPricesBtn" class="btn-ghost hidden">Fiyatlar</button>
           <a href="/frutti" class="btn-ghost" title="Müşteri Randevu Sayfası">Randevu</a>
           <button type="button" id="refreshBtn" class="btn-ghost">Yenile</button>
           <button type="button" id="logoutBtn" class="btn-ghost danger">Çıkış</button>
@@ -146,25 +146,6 @@
           <span class="card-hint">Tamamlanan işlemler üzerinden</span>
         </div>
         <div id="staffSummaryList" class="staff-summary-list"></div>
-      </div>
-
-      <!-- Service Prices Management (Admin Only) -->
-      <div id="servicePricesCard" class="panel-card hidden">
-        <div class="card-head wrap">
-          <div>
-            <h2>Hizmet Fiyatları</h2>
-            <span class="card-hint">Web randevu ve yeni işlemlerde anında geçerli olur</span>
-          </div>
-          <button type="button" id="togglePricesBtn" class="btn-mini">Gizle</button>
-        </div>
-        <div id="servicePricesBody">
-          <div class="status-tabs" id="priceCategoryTabs">
-            <button type="button" class="status-tab active" data-cat="all">Tümü</button>
-            <button type="button" class="status-tab" data-cat="erkek">Erkek Kuaförü</button>
-            <button type="button" class="status-tab" data-cat="bayan">Bayan Kuaförü</button>
-          </div>
-          <div id="servicePricesList" class="service-prices-grid"></div>
-        </div>
       </div>
 
       <!-- Service Breakdown -->
@@ -250,8 +231,26 @@
       </div>
     </div>
 
+    <!-- ==================== SERVICE PRICES LIST MODAL ==================== -->
+    <div id="pricesListModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pricesListModalTitle">
+      <div class="modal-backdrop" id="pricesListModalBackdrop"></div>
+      <div class="modal-sheet modal-sheet-lg">
+        <div class="modal-head">
+          <h3 id="pricesListModalTitle">Hizmet Fiyatları</h3>
+          <button type="button" id="pricesListModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div class="modal-note prices-modal-hint">Web randevu ve yeni işlemlerde anında geçerli olur.</div>
+        <div class="status-tabs" id="priceCategoryTabs">
+          <button type="button" class="status-tab active" data-cat="all">Tümü</button>
+          <button type="button" class="status-tab" data-cat="erkek">Erkek Kuaförü</button>
+          <button type="button" class="status-tab" data-cat="bayan">Bayan Kuaförü</button>
+        </div>
+        <div id="servicePricesList" class="service-prices-grid prices-modal-list"></div>
+      </div>
+    </div>
+
     <!-- ==================== SERVICE PRICE EDIT MODAL ==================== -->
-    <div id="priceModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
+    <div id="priceModal" class="modal modal-top hidden" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
       <div class="modal-backdrop" id="priceModalBackdrop"></div>
       <div class="modal-sheet">
         <div class="modal-head">
@@ -273,6 +272,6 @@
     </div>
   </div>
 
-  <script src="/panel.js?v=20261208b"></script>
+  <script src="/panel.js?v=20261208c"></script>
 </body>
 </html>

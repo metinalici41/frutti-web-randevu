@@ -17,7 +17,6 @@
     editingAppt: null,
     editingCommissionStaff: null,
     priceCategoryFilter: 'all',
-    pricesCollapsed: false,
     editingService: null,
   };
 
@@ -41,7 +40,7 @@
     userSubtitle: document.getElementById('userSubtitle'),
     refreshBtn: document.getElementById('refreshBtn'),
     logoutBtn: document.getElementById('logoutBtn'),
-    scrollPricesBtn: document.getElementById('scrollPricesBtn'),
+    openPricesBtn: document.getElementById('openPricesBtn'),
 
     presetRow: document.getElementById('presetRow'),
     startDateInput: document.getElementById('startDateInput'),
@@ -62,9 +61,9 @@
 
     staffSummaryCard: document.getElementById('staffSummaryCard'),
     staffSummaryList: document.getElementById('staffSummaryList'),
-    servicePricesCard: document.getElementById('servicePricesCard'),
-    togglePricesBtn: document.getElementById('togglePricesBtn'),
-    servicePricesBody: document.getElementById('servicePricesBody'),
+    pricesListModal: document.getElementById('pricesListModal'),
+    pricesListModalBackdrop: document.getElementById('pricesListModalBackdrop'),
+    pricesListModalClose: document.getElementById('pricesListModalClose'),
     priceCategoryTabs: document.getElementById('priceCategoryTabs'),
     servicePricesList: document.getElementById('servicePricesList'),
     serviceBreakdownCount: document.getElementById('serviceBreakdownCount'),
@@ -205,6 +204,10 @@
   }
 
   function switchToLogin() {
+    closePriceModal();
+    closePricesListModal();
+    closeEditModal();
+    closeCommissionModal();
     state.token = '';
     localStorage.removeItem(TOKEN_KEY);
     el.dashboardView.classList.add('hidden');
@@ -356,16 +359,13 @@
     const services = Array.isArray(state.data?.hizmetler) ? state.data.hizmetler : [];
 
     if (!isAdmin || services.length === 0) {
-      el.servicePricesCard.classList.add('hidden');
-      el.scrollPricesBtn.classList.add('hidden');
+      el.openPricesBtn.classList.add('hidden');
+      closePricesListModal();
       el.servicePricesList.innerHTML = '';
       return;
     }
 
-    el.servicePricesCard.classList.remove('hidden');
-    el.scrollPricesBtn.classList.remove('hidden');
-    el.servicePricesBody.classList.toggle('hidden', state.pricesCollapsed);
-    el.togglePricesBtn.textContent = state.pricesCollapsed ? 'Göster' : 'Gizle';
+    el.openPricesBtn.classList.remove('hidden');
 
     const filtered = state.priceCategoryFilter === 'all'
       ? services
@@ -517,6 +517,15 @@
   function closeCommissionModal() {
     state.editingCommissionStaff = null;
     el.commissionModal.classList.add('hidden');
+  }
+
+  function openPricesListModal() {
+    renderServicePrices();
+    el.pricesListModal.classList.remove('hidden');
+  }
+
+  function closePricesListModal() {
+    el.pricesListModal.classList.add('hidden');
   }
 
   function openPriceModal(hizmetId) {
@@ -703,15 +712,23 @@
     if (node) node.addEventListener('click', closeCommissionModal);
   });
 
-  el.scrollPricesBtn.addEventListener('click', () => {
-    state.pricesCollapsed = false;
-    renderServicePrices();
-    el.servicePricesCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  el.openPricesBtn.addEventListener('click', openPricesListModal);
+
+  [el.pricesListModalBackdrop, el.pricesListModalClose].forEach((node) => {
+    if (node) node.addEventListener('click', closePricesListModal);
   });
 
-  el.togglePricesBtn.addEventListener('click', () => {
-    state.pricesCollapsed = !state.pricesCollapsed;
-    renderServicePrices();
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!el.priceModal.classList.contains('hidden')) {
+      closePriceModal();
+    } else if (!el.pricesListModal.classList.contains('hidden')) {
+      closePricesListModal();
+    } else if (!el.editModal.classList.contains('hidden')) {
+      closeEditModal();
+    } else if (!el.commissionModal.classList.contains('hidden')) {
+      closeCommissionModal();
+    }
   });
 
   el.priceCategoryTabs.addEventListener('click', (e) => {

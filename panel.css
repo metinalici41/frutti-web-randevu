@@ -850,3 +850,24 @@ button, input, select {
   color: var(--text-muted);
   line-height: 1.4;
 }
+
+.modal.modal-top {
+  z-index: 160;
+}
+
+.modal-sheet.modal-sheet-lg {
+  max-width: 640px;
+  max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
+}
+
+.prices-modal-hint {
+  margin-bottom: 12px;
+}
+
+.prices-modal-list {
+  overflow-y: auto;
+  padding-right: 2px;
+  min-height: 0;
+}
