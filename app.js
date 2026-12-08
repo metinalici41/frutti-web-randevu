@@ -88,6 +88,19 @@
     { hizmet_id: 'bayan_gelin_basi', hizmet_adi: 'Gelin Saçı / Makyaj', sure_dakika: 180, fiyat_tl: 15000, kategori: 'bayan' },
   ];
 
+  // Bir paket secildiginde kapsadigi alt hizmetler veya ayni anda secilemeyen hizmetler
+  const PACKAGE_INCLUDES = {
+    sac_sakal: ['sac_tirasi', 'sakal_tirasi'],
+    sac_sakal_maske: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal'],
+    damat_paketi: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal', 'yikama_fon', 'sac_sakal_maske'],
+    vip_paketi: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal', 'yikama_fon', 'sac_sakal_maske', 'damat_paketi'],
+    bayan_gelin_basi: ['bayan_fon'],
+  };
+
+  const MUTUAL_EXCLUSIONS = [
+    ['bayan_dip_boya', 'bayan_komple_boya'],
+  ];
+
   const SERVICE_BG_ICONS = {
     sac_tirasi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 28 C15 17 20 9 33 9 C42 9 49 13 50 20 C50.5 23 49 26 47.5 28 C46 23 42 20 35 20 C27 20 21 22 18 28 Z" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M22 16 C29 12.5 39 12.5 45 16.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M25 19.5 C31 17 38 17 43 19.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><path d="M18 28 L18 35 C18 44.5 24 53 32 54.5 C40 53 46 44.5 46 35 L46 28" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 31 C15 31 14.5 34 15.5 37 C16 38.5 17 39.5 18 39.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M46 31 C49 31 49.5 34 48.5 37 C48 38.5 47 39.5 46 39.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
     sakal_tirasi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 33 L18 24 C18 14.5 24 9.5 32 9.5 C40 9.5 46 14.5 46 24 L46 33" fill="currentColor" fill-opacity="0.1" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/><path d="M23.5 16 C25.5 13.5 28.5 12.5 31.5 12.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/><path d="M18 27 C15 27 14.5 30 15.5 33 C16 34.5 17 35.5 18 35.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M46 27 C49 27 49.5 30 48.5 33 C48 34.5 47 35.5 46 35.5" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M17.5 32 C17 44 22.5 54.5 32 56 C41.5 54.5 47 44 46.5 32 L43.5 32 C42.5 37.5 39.5 40 36 39 C34 38.5 33 37.2 32 37.2 C31 37.2 30 38.5 28 39 C24.5 40 21.5 37.5 20.5 32 Z" fill="currentColor" fill-opacity="0.36" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M23.5 40.5 C26 37 29.5 37 32 39 C34.5 37 38 37 40.5 40.5 C38 42.8 34.5 42 32 40.6 C29.5 42 26 42.8 23.5 40.5 Z" fill="currentColor" fill-opacity="0.52" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
@@ -165,7 +178,7 @@
     selectedCategory: initialSelectedCategory,
     services: [...DEFAULT_SERVICES],
     staff: [...DEFAULT_STAFF],
-    selectedServiceId: null,
+    selectedServiceIds: [],
     selectedStaffId: DEFAULT_STAFF.find((c) => c.kategori === initialSelectedCategory || c.kategori === 'ikisi')?.calisan_id || null,
     selectedDateIso: null,
     selectedSlot: null,
@@ -381,9 +394,8 @@
       state.selectedCategory = state.activeCategories[0] || 'erkek';
     }
     const visibleServices = getVisibleServices();
-    if (state.selectedServiceId && !visibleServices.some((s) => s.hizmet_id === state.selectedServiceId)) {
-      state.selectedServiceId = null;
-    }
+    const visibleIds = new Set(visibleServices.map((s) => s.hizmet_id));
+    state.selectedServiceIds = state.selectedServiceIds.filter((id) => visibleIds.has(id));
     const visibleStaff = getVisibleStaff();
     if (!visibleStaff.some((c) => c.calisan_id === state.selectedStaffId)) {
       state.selectedStaffId = visibleStaff[0]?.calisan_id || null;
@@ -391,8 +403,77 @@
     }
   }
 
-  function getSelectedService() {
-    return getVisibleServices().find((s) => s.hizmet_id === state.selectedServiceId) || null;
+  function getSelectedServices() {
+    const selectedSet = new Set(state.selectedServiceIds);
+    return getVisibleServices().filter((s) => selectedSet.has(s.hizmet_id));
+  }
+
+  function getSelectedSummary() {
+    const services = getSelectedServices();
+    if (services.length === 0) return null;
+    const totalDuration = services.reduce((acc, s) => acc + (Number(s.sure_dakika) || 0), 0);
+    const totalPrice = services.reduce((acc, s) => acc + (Number(s.fiyat_tl) || 0), 0);
+    return {
+      services,
+      ids: services.map((s) => s.hizmet_id),
+      count: services.length,
+      totalDuration,
+      totalPrice,
+      combinedName: services.map((s) => s.hizmet_adi).join(' + '),
+      primaryId: services[0].hizmet_id,
+      hasVip: services.some((s) => s.hizmet_id === 'vip_paketi'),
+    };
+  }
+
+  function getIncludedBySelected(serviceId) {
+    const selected = getSelectedServices();
+    return selected.find((pkg) => (PACKAGE_INCLUDES[pkg.hizmet_id] || []).includes(serviceId)) || null;
+  }
+
+  function findConflictingSelected(serviceId) {
+    const selected = getSelectedServices();
+    const includedList = PACKAGE_INCLUDES[serviceId] || [];
+    return selected.filter((s) => {
+      if (s.hizmet_id === serviceId) return false;
+      if (includedList.includes(s.hizmet_id)) return true;
+      return MUTUAL_EXCLUSIONS.some((pair) => pair.includes(serviceId) && pair.includes(s.hizmet_id));
+    });
+  }
+
+  function toggleServiceSelection(serviceId, { onlyAdd = false } = {}) {
+    const svc = getVisibleServices().find((s) => s.hizmet_id === serviceId);
+    if (!svc) return;
+
+    if (state.selectedServiceIds.includes(serviceId)) {
+      if (onlyAdd) return;
+      state.selectedServiceIds = state.selectedServiceIds.filter((id) => id !== serviceId);
+      renderServices();
+      return;
+    }
+
+    const includedBy = getIncludedBySelected(serviceId);
+    if (includedBy) {
+      showToast(`${svc.hizmet_adi} zaten ${includedBy.hizmet_adi} içinde yer alıyor`);
+      return;
+    }
+
+    const conflicts = findConflictingSelected(serviceId);
+    const conflictSet = new Set(conflicts.map((c) => c.hizmet_id));
+    const nextIds = [...state.selectedServiceIds.filter((id) => !conflictSet.has(id)), serviceId];
+
+    const visibleMap = Object.fromEntries(getVisibleServices().map((s) => [s.hizmet_id, s]));
+    const nextDuration = nextIds.reduce((acc, id) => acc + (Number(visibleMap[id]?.sure_dakika) || 0), 0);
+    if (nextDuration > 540) {
+      showToast('Seçilen hizmetlerin toplam süresi günlük çalışma saatini aşıyor');
+      return;
+    }
+
+    state.selectedServiceIds = nextIds;
+    renderServices();
+    if (conflicts.length > 0) {
+      const removedNames = conflicts.map((c) => c.hizmet_adi).join(', ');
+      showToast(`${removedNames} kaldırıldı, ${svc.hizmet_adi} seçildi`);
+    }
   }
 
   function getSelectedStaff() {
@@ -525,10 +606,10 @@
   }
 
   async function fetchSlotsForCurrentSelection() {
-    const service = getSelectedService();
+    const summary = getSelectedSummary();
     const staff = getSelectedStaff();
     state.slotsError = '';
-    if (!service) return;
+    if (!summary) return;
     if (!staff || !state.selectedDateIso) {
       state.availableSlots = [];
       state.selectedSlot = null;
@@ -540,7 +621,7 @@
     }
 
     if (!CONFIG.API_BASE_URL) {
-      state.availableSlots = buildDemoSlots(state.selectedDateIso, staff.calisan_id, service.sure_dakika);
+      state.availableSlots = buildDemoSlots(state.selectedDateIso, staff.calisan_id, summary.totalDuration);
       renderTimeGrid();
       return;
     }
@@ -553,7 +634,8 @@
       const qs = new URLSearchParams({
         isletme_id: CONFIG.ISLETME_ID,
         calisan_id: staff.calisan_id,
-        hizmet_id: service.hizmet_id,
+        hizmet_id: summary.primaryId,
+        hizmet_ids: summary.ids.join(','),
         tarih: state.selectedDateIso,
       });
       const res = await fetch(`${base}/web-uygun-saatler?${qs.toString()}`);
@@ -738,22 +820,25 @@
     el.serviceCountLabel.textContent = `${visibleServices.length} hizmet`;
     el.serviceList.innerHTML = visibleServices
       .map((s) => {
-        const selected = state.selectedServiceId === s.hizmet_id;
+        const selected = state.selectedServiceIds.includes(s.hizmet_id);
+        const includedBy = !selected ? getIncludedBySelected(s.hizmet_id) : null;
         const isVip = s.hizmet_id === 'vip_paketi';
-        const iconSvg = selected
+        const iconSvg = selected || includedBy
           ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
           : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 
         return `
-          <div class="service-card ${selected ? 'selected' : ''} ${isVip ? 'is-vip' : ''}" data-service-id="${escapeHtml(s.hizmet_id)}" role="button" tabindex="0" aria-pressed="${selected}">
+          <div class="service-card ${selected ? 'selected' : ''} ${includedBy ? 'is-included' : ''} ${isVip ? 'is-vip' : ''}" data-service-id="${escapeHtml(s.hizmet_id)}" role="button" tabindex="0" aria-pressed="${selected}" ${includedBy ? 'aria-disabled="true"' : ''}>
             <div class="service-info">
               <div class="service-name">${escapeHtml(s.hizmet_adi)}</div>
+              ${isVip ? '<div class="service-sub-note">Tüm erkek bakım paketlerini kapsar</div>' : ''}
               <div class="service-meta-row">
                 <span class="service-duration">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                   ${Number(s.sure_dakika) || 0} dk
                 </span>
                 ${isVip ? '<span class="vip-pill">★ VIP</span>' : ''}
+                ${includedBy ? '<span class="included-pill">Pakete dahil</span>' : ''}
               </div>
             </div>
             <div class="service-right">
@@ -766,27 +851,25 @@
       })
       .join('');
 
-    const service = getSelectedService();
-    if (!service) {
+    const summary = getSelectedSummary();
+    if (!summary) {
       el.step1Footer.classList.add('hidden');
       return;
     }
 
     el.step1Footer.classList.remove('hidden');
-    el.selectedServiceChips.innerHTML = `
-      <span class="service-chip ${service.hizmet_id === 'vip_paketi' ? 'is-vip' : ''}">
-        ${escapeHtml(service.hizmet_adi)}
-        <button type="button" class="chip-remove" id="clearServiceChipBtn" aria-label="Hizmeti kaldır">&times;</button>
-      </span>
-    `;
-    el.footerServiceSummary.textContent = `1 hizmet · ${service.sure_dakika} dk`;
-    el.footerServicePrice.textContent = formatMoney(service.fiyat_tl);
-
-    document.getElementById('clearServiceChipBtn').addEventListener('click', (e) => {
-      e.stopPropagation();
-      state.selectedServiceId = null;
-      renderServices();
-    });
+    el.selectedServiceChips.innerHTML = summary.services
+      .map(
+        (svc) => `
+          <span class="service-chip ${svc.hizmet_id === 'vip_paketi' ? 'is-vip' : ''}">
+            ${escapeHtml(svc.hizmet_adi)}
+            <button type="button" class="chip-remove" data-remove-service-id="${escapeHtml(svc.hizmet_id)}" aria-label="${escapeHtml(svc.hizmet_adi)} hizmetini kaldır">&times;</button>
+          </span>
+        `,
+      )
+      .join('');
+    el.footerServiceSummary.textContent = `${summary.count} hizmet · ${summary.totalDuration} dk`;
+    el.footerServicePrice.textContent = formatMoney(summary.totalPrice);
   }
 
   function formatShortDateTr(dateIso) {
@@ -889,16 +972,16 @@
   }
 
   function renderStep2HeaderAndStaff() {
-    const service = getSelectedService();
-    if (!service) return;
+    const summary = getSelectedSummary();
+    if (!summary) return;
     const visibleStaff = getVisibleStaff();
     if (!visibleStaff.some((c) => c.calisan_id === state.selectedStaffId)) {
       state.selectedStaffId = visibleStaff[0]?.calisan_id || null;
     }
-    el.bannerServiceName.textContent = service.hizmet_adi;
-    el.bannerServiceDuration.textContent = `${service.sure_dakika} dk`;
-    el.bannerServicePrice.textContent = formatMoney(service.fiyat_tl);
-    el.step2FooterPrice.textContent = formatMoney(service.fiyat_tl);
+    el.bannerServiceName.textContent = summary.combinedName;
+    el.bannerServiceDuration.textContent = `${summary.totalDuration} dk`;
+    el.bannerServicePrice.textContent = formatMoney(summary.totalPrice);
+    el.step2FooterPrice.textContent = formatMoney(summary.totalPrice);
 
     if (visibleStaff.length === 0) {
       el.staffSelector.innerHTML = '<div class="staff-empty">Bu bölüm için aktif personel tanımlı değil.</div>';
@@ -1006,7 +1089,7 @@
   }
 
   function updateStep2Footer() {
-    const service = getSelectedService();
+    const summary = getSelectedSummary();
     const days = buildUpcomingDays(14);
     const dayObj = days.find((d) => d.iso === state.selectedDateIso);
 
@@ -1020,23 +1103,23 @@
     }
 
     el.step2FooterSummary.textContent = `${dayObj.dowLabel}, ${dayObj.day} ${dayObj.monthLabel}, ${state.selectedSlot.saat}`;
-    el.step2FooterPrice.textContent = formatMoney(service?.fiyat_tl || 0);
+    el.step2FooterPrice.textContent = formatMoney(summary?.totalPrice || 0);
     el.toStep3Btn.disabled = false;
     el.toStep3Btn.textContent = 'Devam Et';
   }
 
   function populateStep3() {
-    const service = getSelectedService();
+    const summary = getSelectedSummary();
     const staff = getSelectedStaff();
     const days = buildUpcomingDays(14);
     const dayObj = days.find((d) => d.iso === state.selectedDateIso);
-    if (!service || !staff || !dayObj || !state.selectedSlot) return;
+    if (!summary || !staff || !dayObj || !state.selectedSlot) return;
 
-    const endHour = state.selectedSlot.bitis_saat || computeEndTimeLabel(state.selectedSlot.saat, service.sure_dakika);
-    el.confirmServiceName.textContent = service.hizmet_adi;
-    el.confirmMetaLine.textContent = `${staff.calisan_adi} • ${service.sure_dakika} dakika`;
-    el.confirmServicePrice.textContent = formatMoney(service.fiyat_tl);
-    el.confirmTotalPrice.textContent = formatMoney(service.fiyat_tl);
+    const endHour = state.selectedSlot.bitis_saat || computeEndTimeLabel(state.selectedSlot.saat, summary.totalDuration);
+    el.confirmServiceName.textContent = summary.combinedName;
+    el.confirmMetaLine.textContent = `${staff.calisan_adi} • ${summary.totalDuration} dakika`;
+    el.confirmServicePrice.textContent = formatMoney(summary.totalPrice);
+    el.confirmTotalPrice.textContent = formatMoney(summary.totalPrice);
     el.confirmDateTimeLine.textContent = `${dayObj.day} ${dayObj.monthLong} ${dayObj.dowLong} • ${state.selectedSlot.saat} – ${endHour}`;
     el.formError.classList.add('hidden');
     applyUrlPrefills();
@@ -1101,8 +1184,7 @@
         const serviceId = activeLightboxServiceId;
         closeGalleryLightbox();
         if (serviceId && getVisibleServices().some((s) => s.hizmet_id === serviceId)) {
-          state.selectedServiceId = serviceId;
-          renderServices();
+          toggleServiceSelection(serviceId, { onlyAdd: true });
           showToast('Hizmet seçildi, Devam Et butonuna basabilirsiniz');
         }
         activateTab('hizmetler');
@@ -1167,14 +1249,21 @@
     el.serviceList.addEventListener('click', (e) => {
       const card = e.target.closest('.service-card');
       if (!card) return;
-      const id = card.dataset.serviceId;
-      state.selectedServiceId = state.selectedServiceId === id ? null : id;
-      renderServices();
+      toggleServiceSelection(card.dataset.serviceId);
     });
+
+    if (el.selectedServiceChips) {
+      el.selectedServiceChips.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-service-id]');
+        if (!btn) return;
+        e.stopPropagation();
+        toggleServiceSelection(btn.dataset.removeServiceId);
+      });
+    }
 
     // Step 1 -> Step 2
     el.toStep2Btn.addEventListener('click', () => {
-      if (!getSelectedService()) return;
+      if (!getSelectedSummary()) return;
       state.selectedSlot = null;
       renderStep2HeaderAndStaff();
       renderDateStrip();
@@ -1272,13 +1361,13 @@
       return;
     }
 
-    const service = getSelectedService();
+    const summary = getSelectedSummary();
     const staff = getSelectedStaff();
     const days = buildUpcomingDays(14);
     const dayObj = days.find((d) => d.iso === state.selectedDateIso);
-    if (!service || !staff || !dayObj || !state.selectedSlot) return;
+    if (!summary || !staff || !dayObj || !state.selectedSlot) return;
 
-    const endHHMM = state.selectedSlot.bitis_saat || computeEndTimeLabel(state.selectedSlot.saat, service.sure_dakika);
+    const endHHMM = state.selectedSlot.bitis_saat || computeEndTimeLabel(state.selectedSlot.saat, summary.totalDuration);
     const timeRange = `${state.selectedSlot.saat} – ${endHHMM}`;
     const dateLabel = `${dayObj.day} ${dayObj.monthLong} ${dayObj.year}`;
 
@@ -1287,11 +1376,11 @@
       renderReceipt({
         code,
         staffName: staff.calisan_adi,
-        serviceName: service.hizmet_adi,
+        serviceName: summary.combinedName,
         dateLabel,
         timeRange,
         customerName: name,
-        price: service.fiyat_tl,
+        price: summary.totalPrice,
         startIso: state.selectedSlot.baslangic,
         endIso: state.selectedSlot.bitis,
       });
@@ -1311,7 +1400,8 @@
         body: JSON.stringify({
           isletme_id: CONFIG.ISLETME_ID,
           calisan_id: staff.calisan_id,
-          hizmet_id: service.hizmet_id,
+          hizmet_id: summary.primaryId,
+          hizmet_ids: summary.ids,
           baslangic: state.selectedSlot.baslangic,
           musteri_adi: name,
           musteri_telefon: phone90,
@@ -1334,12 +1424,12 @@
 
       const finalPrice = data.fiyat_tl !== null && data.fiyat_tl !== undefined
         ? Number(data.fiyat_tl)
-        : service.fiyat_tl;
+        : summary.totalPrice;
 
       renderReceipt({
         code: String(data.randevu_id),
         staffName: data.calisan_adi || staff.calisan_adi,
-        serviceName: data.hizmet_adi || service.hizmet_adi,
+        serviceName: data.hizmet_adi || summary.combinedName,
         dateLabel,
         timeRange,
         customerName: name,
@@ -1369,7 +1459,7 @@
   }
 
   function resetFlow() {
-    state.selectedServiceId = null;
+    state.selectedServiceIds = [];
     syncSelectionToCategory();
     state.selectedDateIso = null;
     state.selectedSlot = null;
