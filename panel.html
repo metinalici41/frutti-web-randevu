@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css?v=20261208c" />
+  <link rel="stylesheet" href="/panel.css?v=20261208d" />
 </head>
 <body>
   <div class="panel-shell">
@@ -85,6 +85,10 @@
           </div>
         </div>
         <div class="topbar-actions">
+          <button type="button" id="salonStatusBtn" class="status-toggle-btn hidden" aria-live="polite">
+            <span class="status-toggle-dot" aria-hidden="true"></span>
+            <span class="status-toggle-label">Açık</span>
+          </button>
           <button type="button" id="openPricesBtn" class="btn-ghost hidden">Fiyatlar</button>
           <a href="/frutti" class="btn-ghost" title="Müşteri Randevu Sayfası">Randevu</a>
           <button type="button" id="refreshBtn" class="btn-ghost">Yenile</button>
@@ -272,6 +276,6 @@
     </div>
   </div>
 
-  <script src="/panel.js?v=20261208c"></script>
+  <script src="/panel.js?v=20261208d"></script>
 </body>
 </html>

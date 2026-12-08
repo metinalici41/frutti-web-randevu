@@ -18,6 +18,7 @@
     editingCommissionStaff: null,
     priceCategoryFilter: 'all',
     editingService: null,
+    statusSaving: false,
   };
 
   const el = {
@@ -40,6 +41,7 @@
     userSubtitle: document.getElementById('userSubtitle'),
     refreshBtn: document.getElementById('refreshBtn'),
     logoutBtn: document.getElementById('logoutBtn'),
+    salonStatusBtn: document.getElementById('salonStatusBtn'),
     openPricesBtn: document.getElementById('openPricesBtn'),
 
     presetRow: document.getElementById('presetRow'),
@@ -350,8 +352,50 @@
         .join('');
     }
 
+    renderSalonStatusButton();
     renderServicePrices();
     renderAppointmentsList();
+  }
+
+  function renderSalonStatusButton() {
+    const btn = el.salonStatusBtn;
+    if (!btn) return;
+    const durum = state.data?.isletme_durum;
+    const isAdmin = state.data?.kullanici?.yetki === 'yonetici';
+
+    if (!durum) {
+      btn.classList.add('hidden');
+      return;
+    }
+
+    const isOpen = Boolean(durum.su_an_acik);
+    const dot = btn.querySelector('.status-toggle-dot');
+    const label = btn.querySelector('.status-toggle-label');
+
+    btn.classList.remove('hidden');
+    btn.classList.toggle('is-open', isOpen);
+    btn.classList.toggle('is-closed', !isOpen);
+    btn.classList.toggle('is-admin', isAdmin);
+
+    if (dot) {
+      dot.innerHTML = isOpen
+        ? ''
+        : '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+    }
+    if (label) {
+      label.textContent = isOpen ? 'Açık' : 'Kapalı';
+    }
+
+    if (isAdmin) {
+      btn.disabled = state.statusSaving;
+      btn.setAttribute(
+        'title',
+        isOpen ? 'İşletme şu an AÇIK — kapatmak için tıklayın' : 'İşletme şu an KAPALI — açmak için tıklayın',
+      );
+    } else {
+      btn.disabled = true;
+      btn.setAttribute('title', 'İşletme durumu (yalnızca yönetici değiştirebilir)');
+    }
   }
 
   function renderServicePrices() {
@@ -711,6 +755,37 @@
   [el.commissionModalBackdrop, el.commissionModalClose, el.commissionCancelBtn].forEach((node) => {
     if (node) node.addEventListener('click', closeCommissionModal);
   });
+
+  if (el.salonStatusBtn) {
+    el.salonStatusBtn.addEventListener('click', async () => {
+      const isAdmin = state.data?.kullanici?.yetki === 'yonetici';
+      const durum = state.data?.isletme_durum;
+      if (!isAdmin || !durum || state.statusSaving) return;
+
+      const wantOpen = !Boolean(durum.su_an_acik);
+      const targetDurum = wantOpen === Boolean(durum.otomatik_acik)
+        ? 'otomatik'
+        : (wantOpen ? 'acik' : 'kapali');
+
+      state.statusSaving = true;
+      renderSalonStatusButton();
+      try {
+        const res = await apiPost('panel-isletme-durum', {
+          token: state.token,
+          durum: targetDurum,
+        });
+        if (res.isletme_durum) {
+          state.data.isletme_durum = res.isletme_durum;
+        }
+        showToast(res.message || 'İşletme durumu güncellendi');
+      } catch (err) {
+        showToast(err.message || 'İşletme durumu güncellenemedi');
+      } finally {
+        state.statusSaving = false;
+        renderSalonStatusButton();
+      }
+    });
+  }
 
   el.openPricesBtn.addEventListener('click', openPricesListModal);
 

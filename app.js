@@ -67,6 +67,8 @@
     konum_adres: 'İzmit Merkez, Kocaeli',
     acilis_saat: 9,
     kapanis_saat: 19,
+    durum_override: null,
+    su_an_acik: null,
   };
 
   const DEFAULT_SERVICES = [
@@ -414,6 +416,10 @@
       if (data.konum_adres) {
         state.salon.konum_adres = data.konum_adres;
       }
+      state.salon.durum_override = (data.durum_override === 'acik' || data.durum_override === 'kapali')
+        ? data.durum_override
+        : null;
+      state.salon.su_an_acik = typeof data.su_an_acik === 'boolean' ? data.su_an_acik : null;
       if (!PARAM_KATEGORILER && Array.isArray(data.aktif_kategoriler) && data.aktif_kategoriler.length > 0) {
         state.activeCategories = normalizeActiveCategories(data.aktif_kategoriler);
         state.salon.aktif_kategoriler = [...state.activeCategories];
@@ -579,6 +585,8 @@
   function isSalonOpenNow() {
     if (PARAM_DURUM === 'acik') return true;
     if (PARAM_DURUM === 'kapali') return false;
+    if (state.salon.durum_override === 'acik') return true;
+    if (state.salon.durum_override === 'kapali') return false;
     const nowIst = getIstanbulNowParts();
     const dow = new Date(Date.UTC(nowIst.year, nowIst.month - 1, nowIst.day)).getUTCDay();
     if (dow === 0) return false;
@@ -604,7 +612,12 @@
         indicator.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
       }
       if (label) label.textContent = 'Kapalı';
-      el.salonStatusBadge.setAttribute('title', 'Şu an kapalı • Pzt–Cmt 09:00 – 19:00');
+      el.salonStatusBadge.setAttribute(
+        'title',
+        state.salon.durum_override === 'kapali'
+          ? 'İşletme bugün için kapatıldı • Pzt–Cmt 09:00 – 19:00'
+          : 'Şu an kapalı • Pzt–Cmt 09:00 – 19:00',
+      );
     }
   }
 
@@ -869,8 +882,12 @@
 
   function renderDateStrip() {
     const days = buildUpcomingDays(14);
+    const todayIso = days[0]?.iso || '';
+    const salonClosedToday = state.salon.durum_override === 'kapali';
     const selectedStaff = getSelectedStaff();
-    const openDays = days.filter((d) => !d.isSunday && !isDateFullyOnLeave(selectedStaff, d.iso));
+    const openDays = days.filter(
+      (d) => !d.isSunday && !(salonClosedToday && d.iso === todayIso) && !isDateFullyOnLeave(selectedStaff, d.iso),
+    );
     if (openDays.length === 0) {
       state.selectedDateIso = null;
     } else if (!state.selectedDateIso || !openDays.some((d) => d.iso === state.selectedDateIso)) {
@@ -879,11 +896,12 @@
 
     el.dateStrip.innerHTML = days
       .map((d) => {
-        const onLeave = !d.isSunday && isDateFullyOnLeave(selectedStaff, d.iso);
-        const disabled = d.isSunday || onLeave;
+        const isClosedDay = d.isSunday || (salonClosedToday && d.iso === todayIso);
+        const onLeave = !isClosedDay && isDateFullyOnLeave(selectedStaff, d.iso);
+        const disabled = isClosedDay || onLeave;
         const selected = !disabled && d.iso === state.selectedDateIso;
         let subTag = `<span class="date-month">${d.monthLabel}</span>`;
-        if (d.isSunday) {
+        if (isClosedDay) {
           subTag = '<span class="date-closed-tag">Kapalı</span>';
         } else if (onLeave) {
           subTag = '<span class="date-leave-tag">İzinli</span>';
