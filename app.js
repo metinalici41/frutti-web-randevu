@@ -72,18 +72,18 @@
   const DEFAULT_SERVICES = [
     { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Kesimi', sure_dakika: 45, fiyat_tl: 500, kategori: 'erkek' },
     { hizmet_id: 'sakal_tirasi', hizmet_adi: 'Sakal Tıraşı', sure_dakika: 30, fiyat_tl: 300, kategori: 'erkek' },
-    { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç Sakal Kesimi', sure_dakika: 60, fiyat_tl: 700, kategori: 'erkek' },
-    { hizmet_id: 'yikama_fon', hizmet_adi: 'Yıkama + Fön', sure_dakika: 30, fiyat_tl: 250, kategori: 'erkek' },
-    { hizmet_id: 'sac_sakal_maske', hizmet_adi: 'Saç + Sakal + Maske', sure_dakika: 90, fiyat_tl: 950, kategori: 'erkek' },
+    { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç / Sakal Kesimi', sure_dakika: 60, fiyat_tl: 700, kategori: 'erkek' },
+    { hizmet_id: 'yikama_fon', hizmet_adi: 'Yıkama / Fön', sure_dakika: 30, fiyat_tl: 250, kategori: 'erkek' },
+    { hizmet_id: 'sac_sakal_maske', hizmet_adi: 'Saç / Sakal / Maske', sure_dakika: 90, fiyat_tl: 950, kategori: 'erkek' },
     { hizmet_id: 'damat_paketi', hizmet_adi: 'Damat Tıraşı / Bakım Paketi', sure_dakika: 120, fiyat_tl: 2500, kategori: 'erkek' },
     { hizmet_id: 'vip_paketi', hizmet_adi: 'VIP Bakım Paketi', sure_dakika: 180, fiyat_tl: 3500, kategori: 'erkek' },
-    { hizmet_id: 'bayan_sac_kesim', hizmet_adi: 'Saç Kesimi & Yıkama', sure_dakika: 45, fiyat_tl: 700, kategori: 'bayan' },
-    { hizmet_id: 'bayan_fon', hizmet_adi: 'Fön & Şekillendirme', sure_dakika: 30, fiyat_tl: 350, kategori: 'bayan' },
+    { hizmet_id: 'bayan_sac_kesim', hizmet_adi: 'Saç Kesimi / Yıkama', sure_dakika: 45, fiyat_tl: 700, kategori: 'bayan' },
+    { hizmet_id: 'bayan_fon', hizmet_adi: 'Fön / Şekillendirme', sure_dakika: 30, fiyat_tl: 350, kategori: 'bayan' },
     { hizmet_id: 'bayan_dip_boya', hizmet_adi: 'Dip Boya', sure_dakika: 90, fiyat_tl: 1200, kategori: 'bayan' },
     { hizmet_id: 'bayan_komple_boya', hizmet_adi: 'Komple Boya', sure_dakika: 120, fiyat_tl: 2000, kategori: 'bayan' },
     { hizmet_id: 'bayan_ombre_balyaj', hizmet_adi: 'Ombre / Balyaj', sure_dakika: 180, fiyat_tl: 4500, kategori: 'bayan' },
-    { hizmet_id: 'bayan_keratin_bakim', hizmet_adi: 'Keratin & Saç Bakımı', sure_dakika: 90, fiyat_tl: 2500, kategori: 'bayan' },
-    { hizmet_id: 'bayan_gelin_basi', hizmet_adi: 'Gelin Saçı & Makyaj', sure_dakika: 180, fiyat_tl: 6500, kategori: 'bayan' },
+    { hizmet_id: 'bayan_keratin_bakim', hizmet_adi: 'Keratin / Saç Bakımı', sure_dakika: 90, fiyat_tl: 2500, kategori: 'bayan' },
+    { hizmet_id: 'bayan_gelin_basi', hizmet_adi: 'Gelin Saçı / Makyaj', sure_dakika: 180, fiyat_tl: 6500, kategori: 'bayan' },
   ];
 
   const SERVICE_BG_ICONS = {
@@ -131,15 +131,15 @@
   const GALLERY_ITEMS = {
     erkek: [
       { id: 'e1', img: '/gallery/erkek-1.jpg', title: 'Modern Fade & Kesim', subtitle: 'Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
-      { id: 'e2', img: '/gallery/erkek-2.jpg', title: 'Sakal Tasarımı', subtitle: 'Saç Sakal Kesimi · 60 dk', serviceId: 'sac_sakal' },
-      { id: 'e3', img: '/gallery/erkek-3.jpg', title: 'Cilt & Buhar Maskesi', subtitle: 'Saç + Sakal + Maske · 90 dk', serviceId: 'sac_sakal_maske' },
+      { id: 'e2', img: '/gallery/erkek-2.jpg', title: 'Sakal Tasarımı', subtitle: 'Saç / Sakal Kesimi · 60 dk', serviceId: 'sac_sakal' },
+      { id: 'e3', img: '/gallery/erkek-3.jpg', title: 'Cilt & Buhar Maskesi', subtitle: 'Saç / Sakal / Maske · 90 dk', serviceId: 'sac_sakal_maske' },
       { id: 'e4', img: '/gallery/erkek-4.jpg', title: 'Damat & VIP Bakım', subtitle: 'Damat Tıraşı / Bakım Paketi · 120 dk', serviceId: 'damat_paketi' },
     ],
     bayan: [
-      { id: 'b1', img: '/gallery/bayan-1.jpg', title: 'Katlı Kesim & Fön', subtitle: 'Saç Kesimi & Yıkama · 45 dk', serviceId: 'bayan_sac_kesim' },
+      { id: 'b1', img: '/gallery/bayan-1.jpg', title: 'Katlı Kesim & Fön', subtitle: 'Saç Kesimi / Yıkama · 45 dk', serviceId: 'bayan_sac_kesim' },
       { id: 'b2', img: '/gallery/bayan-2.jpg', title: 'Ombre & Balyaj', subtitle: 'Ombre / Balyaj · 180 dk', serviceId: 'bayan_ombre_balyaj' },
-      { id: 'b3', img: '/gallery/bayan-3.jpg', title: 'Keratin & Saç Bakımı', subtitle: 'Keratin Bakımı · 90 dk', serviceId: 'bayan_keratin_bakim' },
-      { id: 'b4', img: '/gallery/bayan-4.jpg', title: 'Gelin Saçı & Makyaj', subtitle: 'Gelin Paketi · 180 dk', serviceId: 'bayan_gelin_basi' },
+      { id: 'b3', img: '/gallery/bayan-3.jpg', title: 'Keratin & Saç Bakımı', subtitle: 'Keratin / Saç Bakımı · 90 dk', serviceId: 'bayan_keratin_bakim' },
+      { id: 'b4', img: '/gallery/bayan-4.jpg', title: 'Gelin Saçı & Makyaj', subtitle: 'Gelin Saçı / Makyaj · 180 dk', serviceId: 'bayan_gelin_basi' },
     ],
   };
 
@@ -681,19 +681,23 @@
     el.serviceList.innerHTML = visibleServices
       .map((s) => {
         const selected = state.selectedServiceId === s.hizmet_id;
+        const isVip = s.hizmet_id === 'vip_paketi';
         const iconSvg = selected
           ? '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>'
           : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 
         return `
-          <div class="service-card ${selected ? 'selected' : ''}" data-service-id="${s.hizmet_id}" role="button" tabindex="0" aria-pressed="${selected}">
+          <div class="service-card ${selected ? 'selected' : ''} ${isVip ? 'is-vip' : ''}" data-service-id="${s.hizmet_id}" role="button" tabindex="0" aria-pressed="${selected}">
             <span class="service-bg-icon" aria-hidden="true">${getServiceBgIcon(s.hizmet_id)}</span>
             <div class="service-info">
               <div class="service-name">${s.hizmet_adi}</div>
-              <span class="service-duration">
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                ${s.sure_dakika} dk
-              </span>
+              <div class="service-meta-row">
+                <span class="service-duration">
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                  ${s.sure_dakika} dk
+                </span>
+                ${isVip ? '<span class="vip-pill">★ VIP</span>' : ''}
+              </div>
             </div>
             <div class="service-right">
               <span class="service-price">${formatMoney(s.fiyat_tl)}</span>
@@ -712,7 +716,7 @@
 
     el.step1Footer.classList.remove('hidden');
     el.selectedServiceChips.innerHTML = `
-      <span class="service-chip">
+      <span class="service-chip ${service.hizmet_id === 'vip_paketi' ? 'is-vip' : ''}">
         ${service.hizmet_adi}
         <button type="button" class="chip-remove" id="clearServiceChipBtn" aria-label="Hizmeti kaldır">&times;</button>
       </span>
