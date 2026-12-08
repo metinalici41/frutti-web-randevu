@@ -87,8 +87,8 @@
   ];
 
   const DEFAULT_STAFF = [
-    { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Erkek Kuaförü', kisaltma: 'MT', kategori: 'erkek' },
-    { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan' },
+    { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Erkek Kuaförü', kisaltma: 'MT', kategori: 'erkek', aktif_izin: null, izinler: [] },
+    { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan', aktif_izin: null, izinler: [] },
   ];
 
   const GALLERY_ITEMS = {
@@ -405,6 +405,8 @@
             unvan: c.unvan || defaultRole,
             kisaltma: c.calisan_adi.slice(0, 2).toLocaleUpperCase('tr-TR'),
             kategori,
+            aktif_izin: c.aktif_izin || null,
+            izinler: Array.isArray(c.izinler) ? c.izinler : [],
           };
         });
       }
@@ -451,10 +453,13 @@
   async function fetchSlotsForCurrentSelection() {
     const service = getSelectedService();
     const staff = getSelectedStaff();
-    if (!service || !state.selectedDateIso) return;
-    if (!staff) {
+    if (!service) return;
+    if (!staff || !state.selectedDateIso) {
       state.availableSlots = [];
       state.selectedSlot = null;
+      if (el.slotStatusHint) {
+        el.slotStatusHint.textContent = staff ? 'İzinli' : '—';
+      }
       renderTimeGrid();
       return;
     }
@@ -684,6 +689,77 @@
     });
   }
 
+  function formatShortDateTr(dateIso) {
+    if (!dateIso || typeof dateIso !== 'string') return '';
+    const parts = dateIso.split('-');
+    if (parts.length !== 3) return dateIso;
+    const months = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
+    const day = Number(parts[2]);
+    const monthIdx = Number(parts[1]) - 1;
+    if (!day || monthIdx < 0 || monthIdx > 11) return `${parts[2]}.${parts[1]}`;
+    return `${day} ${months[monthIdx]}`;
+  }
+
+  function formatLeaveBadgeInfo(staff) {
+    if (!staff) return null;
+    const active = staff.aktif_izin;
+    const list = Array.isArray(staff.izinler) ? staff.izinler : [];
+
+    if (active) {
+      if (Number(active.gun_sayisi) > 1) {
+        return {
+          badge: 'İzinli',
+          tone: 'leave',
+          detail: `${formatShortDateTr(active.baslangic_tarih)} – ${formatShortDateTr(active.bitis_tarih)} arası izinli (${active.gun_sayisi} gün)`,
+        };
+      }
+      if (active.tum_gun) {
+        return {
+          badge: 'Bugün İzinli',
+          tone: 'leave',
+          detail: `Bugün (${active.baslangic_gun}) izinli`,
+        };
+      }
+      return {
+        badge: 'İzinli',
+        tone: 'partial',
+        detail: `Bugün ${active.baslangic_saat} – ${active.bitis_saat} arası izinli`,
+      };
+    }
+
+    if (list.length > 0) {
+      const iz = list[0];
+      if (Number(iz.gun_sayisi) > 1) {
+        return {
+          badge: 'İzin Planı',
+          tone: 'upcoming',
+          detail: `${formatShortDateTr(iz.baslangic_tarih)} – ${formatShortDateTr(iz.bitis_tarih)} arası izinli (${iz.gun_sayisi} gün)`,
+        };
+      }
+      if (iz.tum_gun) {
+        return {
+          badge: 'İzin Planı',
+          tone: 'upcoming',
+          detail: `${iz.baslangic_gun} tarihinde izinli`,
+        };
+      }
+      return {
+        badge: 'İzin Planı',
+        tone: 'upcoming',
+        detail: `${iz.baslangic_gun} · ${iz.baslangic_saat} – ${iz.bitis_saat} arası izinli`,
+      };
+    }
+
+    return null;
+  }
+
+  function isDateFullyOnLeave(staff, dateIso) {
+    if (!staff || !dateIso || !Array.isArray(staff.izinler)) return false;
+    return staff.izinler.some(
+      (iz) => iz && iz.tum_gun && dateIso >= iz.baslangic_tarih && dateIso <= iz.bitis_tarih,
+    );
+  }
+
   function renderStaffPreview() {
     const visibleStaff = getVisibleStaff();
     if (visibleStaff.length === 0) {
@@ -692,17 +768,23 @@
       return;
     }
     el.staffPreviewList.innerHTML = visibleStaff
-      .map(
-        (c) => `
-        <div class="staff-preview-card">
+      .map((c) => {
+        const leaveInfo = formatLeaveBadgeInfo(c);
+        const onLeaveClass = leaveInfo && leaveInfo.tone === 'leave' ? 'is-on-leave' : '';
+        return `
+        <div class="staff-preview-card ${onLeaveClass}">
           <div class="staff-avatar">${c.kisaltma}</div>
-          <div>
-            <div class="staff-name">${c.calisan_adi}</div>
+          <div class="staff-preview-info">
+            <div class="staff-preview-top">
+              <div class="staff-name">${c.calisan_adi}</div>
+              ${leaveInfo ? `<span class="staff-leave-badge is-${leaveInfo.tone}">${leaveInfo.badge}</span>` : ''}
+            </div>
             <div class="staff-role">${c.unvan} &bull; Pzt–Cmt 09:00–19:00</div>
+            ${leaveInfo ? `<div class="staff-leave-detail is-${leaveInfo.tone}">${leaveInfo.detail}</div>` : ''}
           </div>
         </div>
-      `,
-      )
+      `;
+      })
       .join('');
   }
 
@@ -724,35 +806,51 @@
     }
 
     el.staffSelector.innerHTML = visibleStaff
-      .map(
-        (c) => `
+      .map((c) => {
+        const leaveInfo = formatLeaveBadgeInfo(c);
+        const showPillLeave = leaveInfo && (leaveInfo.tone === 'leave' || leaveInfo.tone === 'partial');
+        return `
         <button type="button" class="staff-pill ${c.calisan_id === state.selectedStaffId ? 'selected' : ''}" data-staff-id="${c.calisan_id}">
           <span class="staff-avatar">${c.kisaltma}</span>
           <span>
-            <span class="staff-name" style="display:block;">${c.calisan_adi}</span>
+            <span class="staff-name" style="display:flex;align-items:center;gap:6px;">
+              <span>${c.calisan_adi}</span>
+              ${showPillLeave ? `<span class="staff-pill-leave">${leaveInfo.badge}</span>` : ''}
+            </span>
             <span class="staff-role" style="display:block;">${c.unvan}</span>
           </span>
         </button>
-      `,
-      )
+      `;
+      })
       .join('');
   }
 
   function renderDateStrip() {
     const days = buildUpcomingDays(14);
-    const openDays = days.filter((d) => !d.isSunday);
-    if (!state.selectedDateIso || !openDays.some((d) => d.iso === state.selectedDateIso)) {
+    const selectedStaff = getSelectedStaff();
+    const openDays = days.filter((d) => !d.isSunday && !isDateFullyOnLeave(selectedStaff, d.iso));
+    if (openDays.length === 0) {
+      state.selectedDateIso = null;
+    } else if (!state.selectedDateIso || !openDays.some((d) => d.iso === state.selectedDateIso)) {
       state.selectedDateIso = openDays[0].iso;
     }
 
     el.dateStrip.innerHTML = days
       .map((d) => {
-        const selected = d.iso === state.selectedDateIso;
+        const onLeave = !d.isSunday && isDateFullyOnLeave(selectedStaff, d.iso);
+        const disabled = d.isSunday || onLeave;
+        const selected = !disabled && d.iso === state.selectedDateIso;
+        let subTag = `<span class="date-month">${d.monthLabel}</span>`;
+        if (d.isSunday) {
+          subTag = '<span class="date-closed-tag">Kapalı</span>';
+        } else if (onLeave) {
+          subTag = '<span class="date-leave-tag">İzinli</span>';
+        }
         return `
-          <button type="button" class="date-card ${selected ? 'selected' : ''}" data-date-iso="${d.iso}" ${d.isSunday ? 'disabled' : ''}>
+          <button type="button" class="date-card ${selected ? 'selected' : ''} ${onLeave ? 'is-leave-day' : ''}" data-date-iso="${d.iso}" ${disabled ? 'disabled' : ''}>
             <span class="date-dow">${d.dowLabel}</span>
             <span class="date-day">${d.day}</span>
-            ${d.isSunday ? '<span class="date-closed-tag">Kapalı</span>' : `<span class="date-month">${d.monthLabel}</span>`}
+            ${subTag}
           </button>
         `;
       })
@@ -760,6 +858,12 @@
   }
 
   function renderTimeGrid() {
+    if (!state.selectedDateIso) {
+      el.timeGrid.innerHTML = '<div class="time-empty">Bu kuaför seçili tarih aralığında izinli görünüyor. Başka bir kuaför seçebilirsiniz.</div>';
+      state.selectedSlot = null;
+      updateStep2Footer();
+      return;
+    }
     const openCount = state.availableSlots.filter((s) => s.uygun).length;
     if (state.availableSlots.length === 0 || openCount === 0) {
       el.timeGrid.innerHTML = '<div class="time-empty">Bu gün için uygun saat kalmadı. Başka bir tarih veya kuaför seçebilirsiniz.</div>';
@@ -944,6 +1048,7 @@
       state.selectedStaffId = id;
       state.selectedSlot = null;
       renderStep2HeaderAndStaff();
+      renderDateStrip();
       fetchSlotsForCurrentSelection();
     });
 

@@ -677,6 +677,61 @@ input {
   gap: 12px;
 }
 
+.staff-preview-card.is-on-leave {
+  border-color: #F2D6D1;
+  background: #FFF9F8;
+}
+
+.staff-preview-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.staff-preview-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.staff-leave-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.staff-leave-badge.is-leave {
+  background: #FDECE8;
+  color: var(--danger);
+}
+
+.staff-leave-badge.is-partial,
+.staff-leave-badge.is-upcoming {
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.staff-leave-detail {
+  margin-top: 4px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.staff-leave-detail.is-leave {
+  color: var(--danger);
+}
+
+.staff-leave-detail.is-partial,
+.staff-leave-detail.is-upcoming {
+  color: #92400E;
+}
+
 .staff-empty {
   background: var(--surface);
   border: 1px dashed var(--border);
@@ -1063,6 +1118,18 @@ input {
   color: var(--text-muted);
 }
 
+.staff-pill-leave {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: var(--radius-pill);
+  background: #FDECE8;
+  color: var(--danger);
+  font-size: 10px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
 /* Date Strip */
 .date-strip {
   display: flex;
@@ -1134,6 +1201,18 @@ input {
   font-size: 10px;
   font-weight: 700;
   color: var(--danger);
+}
+
+.date-leave-tag {
+  font-size: 10px;
+  font-weight: 700;
+  color: #B45309;
+}
+
+.date-card.is-leave-day:disabled {
+  background: #FFFBEB;
+  border-color: #FDE68A;
+  opacity: 0.9;
 }
 
 /* 4-Column Time Grid */
