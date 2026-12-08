@@ -412,15 +412,15 @@ input {
 
 .service-bg-icon {
   position: absolute;
-  right: 102px;
+  right: calc(100% + 14px);
   top: 50%;
   transform: translateY(-50%) rotate(-4deg);
-  width: 68px;
-  height: 68px;
+  width: 58px;
+  height: 58px;
   color: var(--primary);
   opacity: 0.11;
   pointer-events: none;
-  z-index: 0;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -443,17 +443,28 @@ input {
   transform: translateY(-50%) rotate(0deg) scale(1.06);
 }
 
-.service-info,
+.service-info {
+  position: relative;
+  z-index: 2;
+}
+
 .service-right {
   position: relative;
-  z-index: 1;
 }
 
 @media (max-width: 370px) {
   .service-bg-icon {
-    right: 88px;
-    width: 58px;
-    height: 58px;
+    right: calc(100% + 10px);
+    width: 48px;
+    height: 48px;
+  }
+
+  .service-right {
+    gap: 8px;
+  }
+
+  .service-price {
+    min-width: 56px;
   }
 }
 
@@ -615,13 +626,20 @@ input {
 }
 
 .service-price {
+  position: relative;
+  z-index: 2;
   font-size: 15px;
   font-weight: 800;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  text-align: right;
+  min-width: 62px;
 }
 
 .service-add-btn {
+  position: relative;
+  z-index: 2;
   width: 34px;
   height: 34px;
   border-radius: 50%;

@@ -688,7 +688,6 @@
 
         return `
           <div class="service-card ${selected ? 'selected' : ''} ${isVip ? 'is-vip' : ''}" data-service-id="${s.hizmet_id}" role="button" tabindex="0" aria-pressed="${selected}">
-            <span class="service-bg-icon" aria-hidden="true">${getServiceBgIcon(s.hizmet_id)}</span>
             <div class="service-info">
               <div class="service-name">${s.hizmet_adi}</div>
               <div class="service-meta-row">
@@ -700,6 +699,7 @@
               </div>
             </div>
             <div class="service-right">
+              <span class="service-bg-icon" aria-hidden="true">${getServiceBgIcon(s.hizmet_id)}</span>
               <span class="service-price">${formatMoney(s.fiyat_tl)}</span>
               <span class="service-add-btn" aria-hidden="true">${iconSvg}</span>
             </div>
