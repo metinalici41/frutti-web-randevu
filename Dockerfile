@@ -1,6 +1,6 @@
 FROM nginx:1.27-alpine
 RUN rm -rf /usr/share/nginx/html/*
 COPY nginx.conf /etc/nginx/conf.d/default.conf
-COPY index.html styles.css app.js panel.html panel.css panel.js hero.jpg /usr/share/nginx/html/
+COPY index.html styles.css app.js panel.html panel.css panel.js hero.jpg favicon.svg apple-touch-icon.png icon-192.png icon-512.png manifest.json panel-manifest.json /usr/share/nginx/html/
 COPY gallery /usr/share/nginx/html/gallery
 EXPOSE 80

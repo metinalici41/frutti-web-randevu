@@ -1,0 +1,25 @@
+{
+  "name": "Frutti Kuaför — Yönetici & Kuaför Paneli",
+  "short_name": "Frutti Panel",
+  "description": "Frutti Kuaför personel ve yönetici kontrol paneli",
+  "start_url": "/panel",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#F6F3EC",
+  "theme_color": "#123C2C",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 .DS_Store
 studio.html
 *.json
+!manifest.json
+!panel-manifest.json
 *.md
 deploy/

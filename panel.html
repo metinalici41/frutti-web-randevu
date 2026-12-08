@@ -5,10 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <title>Frutti Kuaför — Kuaför &amp; Yönetici Paneli</title>
   <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#123C2C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Frutti Panel" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/panel-manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css?v=20261208f" />
+  <link rel="stylesheet" href="/panel.css?v=20261208g" />
 </head>
 <body>
   <div class="panel-shell">
@@ -89,7 +96,7 @@
             <span class="status-toggle-dot" aria-hidden="true"></span>
             <span class="status-toggle-label">Açık</span>
           </button>
-          <button type="button" id="openPricesBtn" class="btn-ghost hidden">Fiyatlar</button>
+          <button type="button" id="openPricesBtn" class="btn-ghost hidden">Hizmetler</button>
           <a href="/frutti" class="btn-ghost" title="Müşteri Randevu Sayfası">Randevu</a>
           <button type="button" id="refreshBtn" class="btn-ghost">Yenile</button>
           <button type="button" id="logoutBtn" class="btn-ghost danger">Çıkış</button>
@@ -249,10 +256,10 @@
       <div class="modal-backdrop" id="pricesListModalBackdrop"></div>
       <div class="modal-sheet modal-sheet-lg">
         <div class="modal-head">
-          <h3 id="pricesListModalTitle">Hizmet Fiyatları</h3>
+          <h3 id="pricesListModalTitle">Hizmetler &amp; Fiyatlar</h3>
           <button type="button" id="pricesListModalClose" class="icon-close" aria-label="Kapat">&times;</button>
         </div>
-        <div class="modal-note prices-modal-hint">Web randevu ve yeni işlemlerde anında geçerli olur.</div>
+        <div class="modal-note prices-modal-hint">Fiyat, süre ve aktiflik ayarları web randevu ile yeni işlemlerde hemen geçerli olur.</div>
         <div class="status-tabs" id="priceCategoryTabs">
           <button type="button" class="status-tab active" data-cat="all">Tümü</button>
           <button type="button" class="status-tab" data-cat="erkek">Erkek Kuaförü</button>
@@ -267,14 +274,20 @@
       <div class="modal-backdrop" id="priceModalBackdrop"></div>
       <div class="modal-sheet">
         <div class="modal-head">
-          <h3 id="priceModalTitle">Hizmet Fiyatını Düzenle</h3>
+          <h3 id="priceModalTitle">Hizmeti Düzenle</h3>
           <button type="button" id="priceModalClose" class="icon-close" aria-label="Kapat">&times;</button>
         </div>
         <div id="priceModalMeta" class="modal-meta"></div>
         <form id="priceForm" class="stack-form">
           <label class="field-label" for="servicePriceInput">Yeni Fiyat (₺)</label>
           <input id="servicePriceInput" type="number" min="0" max="100000" step="1" class="field-input" required />
-          <div class="modal-note">Bu değişiklik yeni randevulara ve web randevu sayfasına hemen yansır; geçmiş randevuların tutarları korunur.</div>
+          <label class="field-label" for="serviceDurationInput">Hizmet Süresi (dakika)</label>
+          <input id="serviceDurationInput" type="number" min="10" max="360" step="5" class="field-input" required />
+          <label class="toggle-check-row" for="serviceActiveInput">
+            <input id="serviceActiveInput" type="checkbox" checked />
+            <span>Hizmet aktif (randevu sayfasında görünsün)</span>
+          </label>
+          <div class="modal-note">Fiyat, süre ve aktiflik değişikliği yeni randevulara ve web randevu sayfasına hemen yansır; geçmiş randevu kayıtları korunur.</div>
           <div id="priceModalError" class="alert-error hidden"></div>
           <div class="modal-actions">
             <button type="button" id="priceCancelBtn" class="btn-ghost">Vazgeç</button>
@@ -285,6 +298,6 @@
     </div>
   </div>
 
-  <script src="/panel.js?v=20261208f"></script>
+  <script src="/panel.js?v=20261208g"></script>
 </body>
 </html>

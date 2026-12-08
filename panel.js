@@ -106,6 +106,8 @@
     priceModalMeta: document.getElementById('priceModalMeta'),
     priceForm: document.getElementById('priceForm'),
     servicePriceInput: document.getElementById('servicePriceInput'),
+    serviceDurationInput: document.getElementById('serviceDurationInput'),
+    serviceActiveInput: document.getElementById('serviceActiveInput'),
     priceModalError: document.getElementById('priceModalError'),
     priceCancelBtn: document.getElementById('priceCancelBtn'),
     priceSaveBtn: document.getElementById('priceSaveBtn'),
@@ -466,10 +468,12 @@
     }
 
     el.servicePricesList.innerHTML = filtered
-      .map((s) => `
-        <div class="service-price-item">
+      .map((s) => {
+        const isPassive = s.aktif === false;
+        return `
+        <div class="service-price-item ${isPassive ? 'is-passive' : ''}">
           <div class="service-price-info">
-            <div class="service-price-name">${escapeHtml(s.hizmet_adi)}</div>
+            <div class="service-price-name">${escapeHtml(s.hizmet_adi)}${isPassive ? '<span class="service-passive-badge">Pasif</span>' : ''}</div>
             <div class="service-price-meta">${Number(s.sure_dakika || 0)} dk · ${escapeHtml(categoryLabel(s.kategori))}</div>
           </div>
           <div class="service-price-right">
@@ -477,7 +481,8 @@
             <button type="button" class="btn-mini edit-service-price-btn" data-service-id="${escapeHtml(s.hizmet_id)}">Düzenle</button>
           </div>
         </div>
-      `)
+      `;
+      })
       .join('');
   }
 
@@ -639,6 +644,12 @@
     state.editingService = svc;
     el.priceModalMeta.textContent = `${svc.hizmet_adi} · ${categoryLabel(svc.kategori)} (${Number(svc.sure_dakika || 0)} dk)`;
     el.servicePriceInput.value = Number(svc.fiyat_tl ?? 0);
+    if (el.serviceDurationInput) {
+      el.serviceDurationInput.value = Number(svc.sure_dakika || 30);
+    }
+    if (el.serviceActiveInput) {
+      el.serviceActiveInput.checked = svc.aktif !== false;
+    }
     el.priceModalError.classList.add('hidden');
     el.priceModal.classList.remove('hidden');
     el.servicePriceInput.focus();
@@ -910,15 +921,25 @@
       el.priceModalError.classList.remove('hidden');
       return;
     }
+    const rawSure = el.serviceDurationInput ? el.serviceDurationInput.value.trim() : '';
+    const sureVal = rawSure === '' ? Number(state.editingService.sure_dakika || 30) : Number(rawSure);
+    if (!Number.isFinite(sureVal) || sureVal < 10 || sureVal > 360) {
+      el.priceModalError.textContent = 'Hizmet süresi 10 ile 360 dakika arasında olmalıdır.';
+      el.priceModalError.classList.remove('hidden');
+      return;
+    }
+    const aktifVal = el.serviceActiveInput ? Boolean(el.serviceActiveInput.checked) : true;
     el.priceSaveBtn.disabled = true;
     try {
       await apiPost('panel-fiyat-guncelle', {
         token: state.token,
         hizmet_id: state.editingService.hizmet_id,
         fiyat_tl: Math.round(numVal),
+        sure_dakika: Math.round(sureVal),
+        aktif: aktifVal,
       });
       closePriceModal();
-      showToast('Hizmet fiyatı güncellendi');
+      showToast('Hizmet güncellendi');
       await loadReport();
     } catch (err) {
       el.priceModalError.textContent = err.message || 'Güncellenemedi.';
