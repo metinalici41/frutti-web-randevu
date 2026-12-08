@@ -169,6 +169,7 @@
     selectedDateIso: null,
     selectedSlot: null,
     availableSlots: [],
+    slotsError: '',
     lastReceipt: null,
     submitting: false,
     prefilledPhone: PARAM_TEL || '',
@@ -223,6 +224,15 @@
       });
     }
     return days;
+  }
+
+  function escapeHtml(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function formatMoney(amount) {
@@ -470,9 +480,8 @@
     const nowTotalMins = nowIst.hour * 60 + nowIst.minute;
     const closeMins = 19 * 60;
     const busyMap = {
-      tayfun_001: ['10:00', '14:30', '16:00'],
+      metin_001: ['10:00', '14:30', '16:00'],
       elif_001: ['11:30', '15:00'],
-      selin_001: ['10:30', '14:00', '17:00'],
     };
     const busySet = new Set(busyMap[staffId] || ['11:00', '15:30']);
 
@@ -496,6 +505,7 @@
   async function fetchSlotsForCurrentSelection() {
     const service = getSelectedService();
     const staff = getSelectedStaff();
+    state.slotsError = '';
     if (!service) return;
     if (!staff || !state.selectedDateIso) {
       state.availableSlots = [];
@@ -528,6 +538,7 @@
       const data = await res.json();
       if (!res.ok || !Array.isArray(data.uygun_saatler)) {
         state.availableSlots = [];
+        state.slotsError = 'Uygun saatler şu an alınamadı. Lütfen tekrar deneyin.';
       } else {
         state.availableSlots = data.uygun_saatler.map((s) => ({
           saat: s.saat,
@@ -538,10 +549,11 @@
         }));
       }
     } catch {
-      state.availableSlots = buildDemoSlots(state.selectedDateIso, staff.calisan_id, service.sure_dakika);
+      state.availableSlots = [];
+      state.slotsError = 'Sunucuya ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.';
     }
 
-    el.slotStatusHint.textContent = '30 dk aralıklar';
+    el.slotStatusHint.textContent = state.slotsError ? 'Bağlantı hatası' : '30 dk aralıklar';
     renderTimeGrid();
   }
 
@@ -552,7 +564,7 @@
       .map((cat) => {
         const active = cat === state.selectedCategory;
         const label = CATEGORY_META[cat]?.label || cat;
-        return `<button type="button" class="tag-pill category-pill ${active ? 'active' : ''}" data-category="${cat}" role="tab" aria-selected="${active}">${label}</button>`;
+        return `<button type="button" class="tag-pill category-pill ${active ? 'active' : ''}" data-category="${escapeHtml(cat)}" role="tab" aria-selected="${active}">${escapeHtml(label)}</button>`;
       })
       .join('');
   }
@@ -635,8 +647,8 @@
     el.galleryGrid.innerHTML = items
       .map(
         (item) => `
-        <button type="button" class="gallery-tile" data-gallery-id="${item.id}" aria-label="${item.title}">
-          <img src="${item.img}" alt="${item.title}" loading="lazy" />
+        <button type="button" class="gallery-tile" data-gallery-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.title)}">
+          <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy" />
         </button>
       `,
       )
@@ -700,20 +712,20 @@
           : '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>';
 
         return `
-          <div class="service-card ${selected ? 'selected' : ''} ${isVip ? 'is-vip' : ''}" data-service-id="${s.hizmet_id}" role="button" tabindex="0" aria-pressed="${selected}">
+          <div class="service-card ${selected ? 'selected' : ''} ${isVip ? 'is-vip' : ''}" data-service-id="${escapeHtml(s.hizmet_id)}" role="button" tabindex="0" aria-pressed="${selected}">
             <div class="service-info">
-              <div class="service-name">${s.hizmet_adi}</div>
+              <div class="service-name">${escapeHtml(s.hizmet_adi)}</div>
               <div class="service-meta-row">
                 <span class="service-duration">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-                  ${s.sure_dakika} dk
+                  ${Number(s.sure_dakika) || 0} dk
                 </span>
                 ${isVip ? '<span class="vip-pill">★ VIP</span>' : ''}
               </div>
             </div>
             <div class="service-right">
               <span class="service-bg-icon" aria-hidden="true">${getServiceBgIcon(s.hizmet_id)}</span>
-              <span class="service-price">${formatMoney(s.fiyat_tl)}</span>
+              <span class="service-price">${escapeHtml(formatMoney(s.fiyat_tl))}</span>
               <span class="service-add-btn" aria-hidden="true">${iconSvg}</span>
             </div>
           </div>
@@ -730,7 +742,7 @@
     el.step1Footer.classList.remove('hidden');
     el.selectedServiceChips.innerHTML = `
       <span class="service-chip ${service.hizmet_id === 'vip_paketi' ? 'is-vip' : ''}">
-        ${service.hizmet_adi}
+        ${escapeHtml(service.hizmet_adi)}
         <button type="button" class="chip-remove" id="clearServiceChipBtn" aria-label="Hizmeti kaldır">&times;</button>
       </span>
     `;
@@ -819,7 +831,7 @@
     const visibleStaff = getVisibleStaff();
     if (visibleStaff.length === 0) {
       const label = CATEGORY_META[state.selectedCategory]?.label || '';
-      el.staffPreviewList.innerHTML = `<div class="staff-empty">${label} bölümü için aktif kuaför bulunamadı.</div>`;
+      el.staffPreviewList.innerHTML = `<div class="staff-empty">${escapeHtml(label)} bölümü için aktif kuaför bulunamadı.</div>`;
       return;
     }
     el.staffPreviewList.innerHTML = visibleStaff
@@ -828,14 +840,14 @@
         const onLeaveClass = leaveInfo && leaveInfo.tone === 'leave' ? 'is-on-leave' : '';
         return `
         <div class="staff-preview-card ${onLeaveClass}">
-          <div class="staff-avatar">${c.kisaltma}</div>
+          <div class="staff-avatar">${escapeHtml(c.kisaltma)}</div>
           <div class="staff-preview-info">
             <div class="staff-preview-top">
-              <div class="staff-name">${c.calisan_adi}</div>
-              ${leaveInfo ? `<span class="staff-leave-badge is-${leaveInfo.tone}">${leaveInfo.badge}</span>` : ''}
+              <div class="staff-name">${escapeHtml(c.calisan_adi)}</div>
+              ${leaveInfo ? `<span class="staff-leave-badge is-${escapeHtml(leaveInfo.tone)}">${escapeHtml(leaveInfo.badge)}</span>` : ''}
             </div>
-            <div class="staff-role">${c.unvan} &bull; Pzt–Cmt 09:00–19:00</div>
-            ${leaveInfo ? `<div class="staff-leave-detail is-${leaveInfo.tone}">${leaveInfo.detail}</div>` : ''}
+            <div class="staff-role">${escapeHtml(c.unvan)} &bull; Pzt–Cmt 09:00–19:00</div>
+            ${leaveInfo ? `<div class="staff-leave-detail is-${escapeHtml(leaveInfo.tone)}">${escapeHtml(leaveInfo.detail)}</div>` : ''}
           </div>
         </div>
       `;
@@ -865,14 +877,14 @@
         const leaveInfo = formatLeaveBadgeInfo(c);
         const showPillLeave = leaveInfo && (leaveInfo.tone === 'leave' || leaveInfo.tone === 'partial');
         return `
-        <button type="button" class="staff-pill ${c.calisan_id === state.selectedStaffId ? 'selected' : ''}" data-staff-id="${c.calisan_id}">
-          <span class="staff-avatar">${c.kisaltma}</span>
+        <button type="button" class="staff-pill ${c.calisan_id === state.selectedStaffId ? 'selected' : ''}" data-staff-id="${escapeHtml(c.calisan_id)}">
+          <span class="staff-avatar">${escapeHtml(c.kisaltma)}</span>
           <span>
             <span class="staff-name" style="display:flex;align-items:center;gap:6px;">
-              <span>${c.calisan_adi}</span>
-              ${showPillLeave ? `<span class="staff-pill-leave">${leaveInfo.badge}</span>` : ''}
+              <span>${escapeHtml(c.calisan_adi)}</span>
+              ${showPillLeave ? `<span class="staff-pill-leave">${escapeHtml(leaveInfo.badge)}</span>` : ''}
             </span>
-            <span class="staff-role" style="display:block;">${c.unvan}</span>
+            <span class="staff-role" style="display:block;">${escapeHtml(c.unvan)}</span>
           </span>
         </button>
       `;
@@ -884,10 +896,11 @@
     const days = buildUpcomingDays(14);
     const todayIso = days[0]?.iso || '';
     const salonClosedToday = state.salon.durum_override === 'kapali';
+    const salonOpenToday = state.salon.durum_override === 'acik';
+    const isDayClosedBySalon = (d) =>
+      (d.isSunday && !(salonOpenToday && d.iso === todayIso)) || (salonClosedToday && d.iso === todayIso);
     const selectedStaff = getSelectedStaff();
-    const openDays = days.filter(
-      (d) => !d.isSunday && !(salonClosedToday && d.iso === todayIso) && !isDateFullyOnLeave(selectedStaff, d.iso),
-    );
+    const openDays = days.filter((d) => !isDayClosedBySalon(d) && !isDateFullyOnLeave(selectedStaff, d.iso));
     if (openDays.length === 0) {
       state.selectedDateIso = null;
     } else if (!state.selectedDateIso || !openDays.some((d) => d.iso === state.selectedDateIso)) {
@@ -896,20 +909,20 @@
 
     el.dateStrip.innerHTML = days
       .map((d) => {
-        const isClosedDay = d.isSunday || (salonClosedToday && d.iso === todayIso);
+        const isClosedDay = isDayClosedBySalon(d);
         const onLeave = !isClosedDay && isDateFullyOnLeave(selectedStaff, d.iso);
         const disabled = isClosedDay || onLeave;
         const selected = !disabled && d.iso === state.selectedDateIso;
-        let subTag = `<span class="date-month">${d.monthLabel}</span>`;
+        let subTag = `<span class="date-month">${escapeHtml(d.monthLabel)}</span>`;
         if (isClosedDay) {
           subTag = '<span class="date-closed-tag">Kapalı</span>';
         } else if (onLeave) {
           subTag = '<span class="date-leave-tag">İzinli</span>';
         }
         return `
-          <button type="button" class="date-card ${selected ? 'selected' : ''} ${onLeave ? 'is-leave-day' : ''}" data-date-iso="${d.iso}" ${disabled ? 'disabled' : ''}>
-            <span class="date-dow">${d.dowLabel}</span>
-            <span class="date-day">${d.day}</span>
+          <button type="button" class="date-card ${selected ? 'selected' : ''} ${onLeave ? 'is-leave-day' : ''}" data-date-iso="${escapeHtml(d.iso)}" ${disabled ? 'disabled' : ''}>
+            <span class="date-dow">${escapeHtml(d.dowLabel)}</span>
+            <span class="date-day">${escapeHtml(d.day)}</span>
             ${subTag}
           </button>
         `;
@@ -920,6 +933,12 @@
   function renderTimeGrid() {
     if (!state.selectedDateIso) {
       el.timeGrid.innerHTML = '<div class="time-empty">Bu kuaför seçili tarih aralığında izinli görünüyor. Başka bir kuaför seçebilirsiniz.</div>';
+      state.selectedSlot = null;
+      updateStep2Footer();
+      return;
+    }
+    if (state.slotsError) {
+      el.timeGrid.innerHTML = `<div class="time-empty"><div>${escapeHtml(state.slotsError)}</div><button type="button" class="retry-slots-btn" style="margin-top:10px;padding:7px 14px;border-radius:999px;border:1px solid var(--primary);background:var(--primary-tint);color:var(--primary);font-size:12.5px;font-weight:700;cursor:pointer;">Tekrar Dene</button></div>`;
       state.selectedSlot = null;
       updateStep2Footer();
       return;
@@ -943,9 +962,9 @@
           <button
             type="button"
             class="time-slot ${selected ? 'selected' : ''}"
-            data-time-slot="${slot.saat}"
+            data-time-slot="${escapeHtml(slot.saat)}"
             ${slot.uygun ? '' : 'disabled'}
-          >${slot.saat}</button>
+          >${escapeHtml(slot.saat)}</button>
         `;
       })
       .join('');
@@ -1124,8 +1143,13 @@
       fetchSlotsForCurrentSelection();
     });
 
-    // Time slot selection
+    // Time slot selection & retry
     el.timeGrid.addEventListener('click', (e) => {
+      const retryBtn = e.target.closest('.retry-slots-btn');
+      if (retryBtn) {
+        fetchSlotsForCurrentSelection();
+        return;
+      }
       const btn = e.target.closest('.time-slot');
       if (!btn || btn.disabled) return;
       const saat = btn.dataset.timeSlot;

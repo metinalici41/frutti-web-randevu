@@ -502,8 +502,11 @@
     }
     const headers = ['Tarih', 'Saat', 'Kuaför', 'Müşteri', 'Telefon', 'Hizmet', 'Durum', 'Tutar TL', 'Not'];
     const escapeCsv = (val) => {
-      const s = String(val ?? '').replace(/"/g, '""');
-      return `"${s}"`;
+      let s = String(val ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) {
+        s = `'${s}`;
+      }
+      return `"${s.replace(/"/g, '""')}"`;
     };
     const lines = [
       headers.map(escapeCsv).join(';'),
@@ -650,8 +653,12 @@
 
   el.refreshBtn.addEventListener('click', () => loadReport());
   el.logoutBtn.addEventListener('click', () => {
+    const currentToken = state.token;
     switchToLogin();
     showToast('Çıkış yapıldı');
+    if (currentToken) {
+      apiPost('panel-cikis', { token: currentToken }).catch(() => {});
+    }
   });
 
   el.presetRow.addEventListener('click', (e) => {
