@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Frutti Kuaför — Kuaför &amp; Yönetici Paneli</title>
+  <meta name="robots" content="noindex, nofollow" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/panel.css?v=20261208a" />
+</head>
+<body>
+  <div class="panel-shell">
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- ==================== LOGIN VIEW ==================== -->
+    <section id="loginView" class="login-wrap">
+      <div class="login-card">
+        <div class="login-brand">
+          <div class="brand-badge">FK</div>
+          <div>
+            <div class="brand-kicker">FRUTTİ KUAFÖR</div>
+            <h1 class="login-title">Kuaför &amp; Yönetici Paneli</h1>
+          </div>
+        </div>
+        <p class="login-sub">
+          Geçmiş işlemlerinizi, hizmet dağılımını, ciro ve hakediş hesaplarını görmek için kayıtlı WhatsApp numaranızla giriş yapın.
+        </p>
+
+        <form id="phoneForm" class="stack-form">
+          <label class="field-label" for="phoneInput">Kayıtlı Telefon Numarası</label>
+          <input
+            id="phoneInput"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            class="field-input"
+            placeholder="05XX XXX XX XX"
+            required
+          />
+          <button type="submit" id="sendCodeBtn" class="btn-primary">WhatsApp'a Kod Gönder</button>
+        </form>
+
+        <form id="codeForm" class="stack-form hidden">
+          <div class="otp-info" id="otpInfoText">WhatsApp'a 6 haneli kod gönderildi.</div>
+          <label class="field-label" for="codeInput">6 Haneli Doğrulama Kodu</label>
+          <input
+            id="codeInput"
+            type="text"
+            inputmode="numeric"
+            pattern="\d{6}"
+            maxlength="6"
+            autocomplete="one-time-code"
+            class="field-input otp-input"
+            placeholder="••••••"
+            required
+          />
+          <button type="submit" id="verifyCodeBtn" class="btn-primary">Giriş Yap</button>
+          <div class="otp-actions">
+            <button type="button" id="resendCodeBtn" class="btn-link">Kodu Tekrar Gönder</button>
+            <button type="button" id="changePhoneBtn" class="btn-link">Numarayı Değiştir</button>
+          </div>
+        </form>
+
+        <div id="loginError" class="alert-error hidden"></div>
+
+        <div class="login-footer">
+          <a href="/frutti" class="btn-link">← Müşteri Randevu Sayfasına Dön</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="dashboardView" class="dashboard-wrap hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div class="brand-badge sm">FK</div>
+          <div>
+            <div class="topbar-title-row">
+              <h1 id="salonTitle" class="topbar-title">Frutti Kuaför</h1>
+              <span id="roleBadge" class="role-badge">Kuaför</span>
+            </div>
+            <div id="userSubtitle" class="topbar-sub">—</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <a href="/frutti" class="btn-ghost" title="Müşteri Randevu Sayfası">Randevu</a>
+          <button type="button" id="refreshBtn" class="btn-ghost">Yenile</button>
+          <button type="button" id="logoutBtn" class="btn-ghost danger">Çıkış</button>
+        </div>
+      </header>
+
+      <!-- Filters Card -->
+      <div class="panel-card filter-card">
+        <div class="preset-row" id="presetRow">
+          <button type="button" class="preset-pill" data-preset="today">Bugün</button>
+          <button type="button" class="preset-pill" data-preset="yesterday">Dün</button>
+          <button type="button" class="preset-pill" data-preset="week">Bu Hafta</button>
+          <button type="button" class="preset-pill active" data-preset="month">Bu Ay</button>
+          <button type="button" class="preset-pill" data-preset="prev_month">Geçen Ay</button>
+        </div>
+        <div class="date-inputs-row">
+          <label class="date-field">
+            <span>Başlangıç</span>
+            <input type="date" id="startDateInput" class="field-input sm" />
+          </label>
+          <label class="date-field">
+            <span>Bitiş</span>
+            <input type="date" id="endDateInput" class="field-input sm" />
+          </label>
+          <button type="button" id="applyDateBtn" class="btn-primary sm">Uygula</button>
+        </div>
+        <div id="staffFilterWrap" class="staff-filter-row hidden"></div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card primary">
+          <div class="kpi-label">Gerçekleşen Ciro</div>
+          <div id="kpiRevenue" class="kpi-value">₺0</div>
+          <div id="kpiCompletedSub" class="kpi-sub">0 tamamlanan işlem</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Planlı / Bekleyen</div>
+          <div id="kpiPendingRevenue" class="kpi-value">₺0</div>
+          <div id="kpiPendingSub" class="kpi-sub">0 randevu</div>
+        </div>
+        <div class="kpi-card">
+          <div id="kpiCommissionLabel" class="kpi-label">Hakediş / Prim</div>
+          <div id="kpiCommission" class="kpi-value">₺0</div>
+          <div id="kpiCommissionSub" class="kpi-sub">—</div>
+        </div>
+        <div class="kpi-card">
+          <div id="kpiExtraLabel" class="kpi-label">Salon Net</div>
+          <div id="kpiExtraValue" class="kpi-value">₺0</div>
+          <div id="kpiExtraSub" class="kpi-sub">İptal: 0 · Gelmedi: 0</div>
+        </div>
+      </div>
+
+      <!-- Staff Performance & Commission (Admin Only) -->
+      <div id="staffSummaryCard" class="panel-card hidden">
+        <div class="card-head">
+          <h2>Personel Performansı &amp; Prim Hesabı</h2>
+          <span class="card-hint">Tamamlanan işlemler üzerinden</span>
+        </div>
+        <div id="staffSummaryList" class="staff-summary-list"></div>
+      </div>
+
+      <!-- Service Breakdown -->
+      <div class="panel-card">
+        <div class="card-head">
+          <h2>Hizmet Dağılımı</h2>
+          <span id="serviceBreakdownCount" class="card-hint">0 hizmet</span>
+        </div>
+        <div id="serviceBreakdownList" class="breakdown-list"></div>
+      </div>
+
+      <!-- Appointments Table / List -->
+      <div class="panel-card">
+        <div class="card-head wrap">
+          <div>
+            <h2>İşlem &amp; Randevu Geçmişi</h2>
+            <span id="appointmentsCountLabel" class="card-hint">0 kayıt</span>
+          </div>
+          <button type="button" id="exportCsvBtn" class="btn-outline sm">Excel (CSV) İndir</button>
+        </div>
+        <div class="status-tabs" id="statusTabs">
+          <button type="button" class="status-tab active" data-status="all">Tümü</button>
+          <button type="button" class="status-tab" data-status="tamamlandi">Tamamlanan</button>
+          <button type="button" class="status-tab" data-status="planlandi">Planlı</button>
+          <button type="button" class="status-tab" data-status="iptal_gelmedi">İptal / Gelmedi</button>
+        </div>
+        <div id="appointmentsList" class="appointments-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== APPOINTMENT EDIT MODAL ==================== -->
+    <div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+      <div class="modal-backdrop" id="editModalBackdrop"></div>
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="editModalTitle">Randevu Düzenle</h3>
+          <button type="button" id="editModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div id="editModalMeta" class="modal-meta"></div>
+        <form id="editForm" class="stack-form">
+          <label class="field-label" for="editStatusSelect">İşlem Durumu</label>
+          <select id="editStatusSelect" class="field-input">
+            <option value="tamamlandi">Tamamlandı</option>
+            <option value="planlandi">Planlı</option>
+            <option value="gelmedi">Gelmedi</option>
+            <option value="iptal">İptal</option>
+          </select>
+
+          <label class="field-label" for="editPriceInput">Tahsil Edilen Tutar (₺)</label>
+          <input id="editPriceInput" type="number" min="0" max="100000" step="1" class="field-input" required />
+
+          <label class="field-label" for="editNoteInput">Ödeme / İşlem Notu (İsteğe bağlı)</label>
+          <input id="editNoteInput" type="text" maxlength="250" class="field-input" placeholder="Örn: Ekstra bakım yapıldı, nakit alındı" />
+
+          <div id="editModalError" class="alert-error hidden"></div>
+
+          <div class="modal-actions">
+            <button type="button" id="editCancelBtn" class="btn-ghost">Vazgeç</button>
+            <button type="submit" id="editSaveBtn" class="btn-primary sm">Kaydet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== COMMISSION EDIT MODAL ==================== -->
+    <div id="commissionModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="commissionModalTitle">
+      <div class="modal-backdrop" id="commissionModalBackdrop"></div>
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="commissionModalTitle">Prim Oranını Düzenle</h3>
+          <button type="button" id="commissionModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div id="commissionModalMeta" class="modal-meta"></div>
+        <form id="commissionForm" class="stack-form">
+          <label class="field-label" for="commissionRateInput">Prim / Hakediş Yüzdesi (%)</label>
+          <input id="commissionRateInput" type="number" min="0" max="100" step="0.5" class="field-input" required />
+          <div id="commissionModalError" class="alert-error hidden"></div>
+          <div class="modal-actions">
+            <button type="button" id="commissionCancelBtn" class="btn-ghost">Vazgeç</button>
+            <button type="submit" id="commissionSaveBtn" class="btn-primary sm">Güncelle</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script src="/panel.js?v=20261208a"></script>
+</body>
+</html>
