@@ -70,9 +70,9 @@
   };
 
   const DEFAULT_SERVICES = [
-    { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Tıraşı', sure_dakika: 45, fiyat_tl: 500, kategori: 'erkek' },
+    { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Kesimi', sure_dakika: 45, fiyat_tl: 500, kategori: 'erkek' },
     { hizmet_id: 'sakal_tirasi', hizmet_adi: 'Sakal Tıraşı', sure_dakika: 30, fiyat_tl: 300, kategori: 'erkek' },
-    { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç + Sakal', sure_dakika: 60, fiyat_tl: 700, kategori: 'erkek' },
+    { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç Sakal Kesimi', sure_dakika: 60, fiyat_tl: 700, kategori: 'erkek' },
     { hizmet_id: 'yikama_fon', hizmet_adi: 'Yıkama + Fön', sure_dakika: 30, fiyat_tl: 250, kategori: 'erkek' },
     { hizmet_id: 'sac_sakal_maske', hizmet_adi: 'Saç + Sakal + Maske', sure_dakika: 90, fiyat_tl: 950, kategori: 'erkek' },
     { hizmet_id: 'damat_paketi', hizmet_adi: 'Damat Tıraşı / Bakım Paketi', sure_dakika: 120, fiyat_tl: 2500, kategori: 'erkek' },
@@ -86,6 +86,43 @@
     { hizmet_id: 'bayan_gelin_basi', hizmet_adi: 'Gelin Saçı & Makyaj', sure_dakika: 180, fiyat_tl: 6500, kategori: 'bayan' },
   ];
 
+  const SERVICE_BG_ICONS = {
+    sac_tirasi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M13 38 C11 26 16 14 31 12 C42 11 52 16 53 26 C53.5 31 51 36 48 39 L45 31 C43 27 38 25 31 25 C23 25 19 28 17 34 L15 41 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M21 19 C28 15 38 15 45 20" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M25 23 C31 20 38 20 43 23" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M19 36 C20 45 25 51 32 51 C39 51 44 45 45 36" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-dasharray="3 3" opacity="0.65"/></svg>`,
+    sakal_tirasi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 24 C14 39 20 53 32 55 C44 53 50 39 50 24 L46 24 C45 31 41 34 37 33 C34 32 33 30 32 30 C31 30 30 32 27 33 C23 34 19 31 18 24 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><path d="M22 33 C25 29 29 29 32 31 C35 29 39 29 42 33 C39 36 35 35 32 33.5 C29 35 25 36 22 33 Z" fill="currentColor" fill-opacity="0.45" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M27 38 C29.5 40 34.5 40 37 38" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+    sac_sakal: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 26 C15 16 21 9 32 9 C42 9 49 14 49 23 C49 26 48 28 46 30 L44 23 C41 19 36 18 31 18 C25 18 21 20 19 25 L17 30 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M18 33 C18 45 23 55 32 56 C41 55 46 45 46 33 L43 33 C42 38 39 40 36 39 C34 38.5 33 37.5 32 37.5 C31 37.5 30 38.5 28 39 C25 40 22 38 21 33 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 39.5 C26.5 36.5 29.5 37 32 38.5 C34.5 37 37.5 36.5 40 39.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+    yikama_fon: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 24 C12 18 17 14 24 14 L42 18 L42 30 L24 34 C17 34 12 30 12 24 Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M22 34 L19 49 C18.7 50.8 20 52 21.8 52 L25 52 C26.5 52 27.6 50.8 27.9 49.3 L30 33" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="22" cy="24" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M46 19 C49 17 52 17 55 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M46 24 C50 22 53 22 57 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M46 29 C49 27 52 27 55 29" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M46 39 C46 39 42 44.5 42 47 C42 49.2 43.8 51 46 51 C48.2 51 50 49.2 50 47 C50 44.5 46 39 46 39 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2"/></svg>`,
+    sac_sakal_maske: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M18 28 C18 16 24 11 32 11 C40 11 46 16 46 28 C46 42 40 53 32 53 C24 53 18 42 18 28 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2.3"/><ellipse cx="26.5" cy="28" rx="3.2" ry="2" fill="none" stroke="currentColor" stroke-width="1.9"/><ellipse cx="37.5" cy="28" rx="3.2" ry="2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M27 40 C29.5 42 34.5 42 37 40" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M51 15 L52.5 19 L56.5 20.5 L52.5 22 L51 26 L49.5 22 L45.5 20.5 L49.5 19 Z" fill="currentColor" fill-opacity="0.6"/><path d="M12 42 L13 44.8 L15.8 45.8 L13 46.8 L12 49.6 L11 46.8 L8.2 45.8 L11 44.8 Z" fill="currentColor" fill-opacity="0.5"/></svg>`,
+    damat_paketi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M15 24 L29 31 L29 33 L15 40 C13.5 36 13.5 28 15 24 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M49 24 L35 31 L35 33 L49 40 C50.5 36 50.5 28 49 24 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><rect x="28.5" y="28" width="7" height="8" rx="2.5" fill="currentColor" fill-opacity="0.5" stroke="currentColor" stroke-width="2.2"/><path d="M18 14 L32 24 L46 14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 47 L26 54 M48 47 L38 54" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="32" cy="46" r="1.8" fill="currentColor"/><circle cx="32" cy="52" r="1.8" fill="currentColor"/></svg>`,
+    vip_paketi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 45 L15 22 L25 32 L32 17 L39 32 L49 22 L53 45 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="12" y="45" width="40" height="6" rx="2.5" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="2.2"/><circle cx="15" cy="19" r="2.2" fill="currentColor"/><circle cx="32" cy="14" r="2.6" fill="currentColor"/><circle cx="49" cy="19" r="2.2" fill="currentColor"/></svg>`,
+    bayan_sac_kesim: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 10 C20 10 14 19 14 33 C14 43 11 49 16 53 C20 50 21 43 21 35 C21 26 25 22 32 22 C39 22 43 26 43 35 C43 43 44 50 48 53 C53 49 50 43 50 33 C50 19 44 10 32 10 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M24 16 C28 19 36 19 40 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 34 C16 40 16 45 18 48" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M47 34 C48 40 48 45 46 48" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    bayan_fon: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M13 24 C13 18 18 14 25 14 L42 18 L42 30 L25 34 C18 34 13 30 13 24 Z" fill="currentColor" fill-opacity="0.25" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M22 34 L19 49 C18.8 50.6 20 52 21.6 52 L24.8 52 C26.3 52 27.4 50.9 27.7 49.4 L29.5 33" fill="currentColor" fill-opacity="0.18" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M46 18 C50 15 53 20 57 17" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M46 24 C50 21 53 26 57 23" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M46 30 C50 27 53 32 57 29" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M43 43 C47 39 51 45 55 41" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+    bayan_dip_boya: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 50 L36 30 L41 35 L21 55 C19.5 56.5 17 56.5 15.5 55 C14 53.5 14 51.5 16 50 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M35 29 L44 16 L54 26 L41 35 Z" fill="currentColor" fill-opacity="0.36" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M43 22 L49 28" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M21 15 C21 15 16 21.5 16 24.5 C16 27.3 18.2 29.5 21 29.5 C23.8 29.5 26 27.3 26 24.5 C26 21.5 21 15 21 15 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2"/></svg>`,
+    bayan_komple_boya: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M14 31 L50 31 L46 47 C45 50 42.5 52 39 52 L25 52 C21.5 52 19 50 18 47 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M11 31 L53 31" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M36 31 L46 13 L51 16 L41 31" fill="currentColor" fill-opacity="0.22" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M22 25 C25 22 29 22 32 25" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
+    bayan_ombre_balyaj: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20 12 C28 18 22 30 30 38 C36 44 33 50 28 54 C39 51 44 42 38 33 C32 25 36 16 28 10 Z" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M26 17 C31 23 27 31 33 38 C37 42 36 46 33 50" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-dasharray="3 3"/><path d="M47 16 L48.8 20.5 L53.3 22.3 L48.8 24.1 L47 28.6 L45.2 24.1 L40.7 22.3 L45.2 20.5 Z" fill="currentColor" fill-opacity="0.55"/><path d="M16 36 L17.2 39 L20.2 40.2 L17.2 41.4 L16 44.4 L14.8 41.4 L11.8 40.2 L14.8 39 Z" fill="currentColor" fill-opacity="0.45"/></svg>`,
+    bayan_keratin_bakim: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M32 10 C32 10 16 28.5 16 39 C16 47.8 23.2 55 32 55 C40.8 55 48 47.8 48 39 C48 28.5 32 10 32 10 Z" fill="currentColor" fill-opacity="0.24" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M25 43 C25 35 31 30 39 30 C39 38 34 45 25 45 Z" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M25 45 L35 35" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M48 16 L49.5 19.5 L53 21 L49.5 22.5 L48 26 L46.5 22.5 L43 21 L46.5 19.5 Z" fill="currentColor" fill-opacity="0.55"/></svg>`,
+    bayan_gelin_basi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 43 C18 35 25 32 32 32 C39 32 46 35 52 43" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/><path d="M14 41 L19 28 L26 35 L32 20 L38 35 L45 28 L50 41" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 13 L34.5 16.5 L32 20 L29.5 16.5 Z" fill="currentColor" fill-opacity="0.65"/><circle cx="19" cy="25.5" r="2" fill="currentColor"/><circle cx="45" cy="25.5" r="2" fill="currentColor"/><path d="M16 47 C24 44 40 44 48 47" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" opacity="0.7"/></svg>`,
+    default: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><circle cx="20" cy="46" r="7" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2.3"/><circle cx="44" cy="46" r="7" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2.3"/><path d="M25 41 L46 13 M39 41 L18 13" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><circle cx="32" cy="31" r="2" fill="currentColor"/></svg>`,
+  };
+
+  function getServiceBgIcon(serviceId) {
+    return SERVICE_BG_ICONS[serviceId] || SERVICE_BG_ICONS.default;
+  }
+
+  function formatServiceTitle(raw) {
+    return String(raw || '')
+      .trim()
+      .split(/\s+/)
+      .filter(Boolean)
+      .map((word) => {
+        if (/^[+&/\-–—.,]+$/.test(word)) return word;
+        if (word.length >= 2 && word === word.toLocaleUpperCase('tr-TR') && /[A-ZÇĞİÖŞÜ]/.test(word)) {
+          return word;
+        }
+        return word.charAt(0).toLocaleUpperCase('tr-TR') + word.slice(1).toLocaleLowerCase('tr-TR');
+      })
+      .join(' ');
+  }
+
   const DEFAULT_STAFF = [
     { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Erkek Kuaförü', kisaltma: 'MT', kategori: 'erkek', aktif_izin: null, izinler: [] },
     { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan', aktif_izin: null, izinler: [] },
@@ -93,10 +130,10 @@
 
   const GALLERY_ITEMS = {
     erkek: [
-      { id: 'e1', img: '/gallery/erkek-1.jpg', title: 'Modern Fade & Kesim', subtitle: 'Saç Tıraşı · 45 dk', serviceId: 'sac_tirasi' },
-      { id: 'e2', img: '/gallery/erkek-2.jpg', title: 'Sakal Tasarımı', subtitle: 'Saç + Sakal · 60 dk', serviceId: 'sac_sakal' },
+      { id: 'e1', img: '/gallery/erkek-1.jpg', title: 'Modern Fade & Kesim', subtitle: 'Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
+      { id: 'e2', img: '/gallery/erkek-2.jpg', title: 'Sakal Tasarımı', subtitle: 'Saç Sakal Kesimi · 60 dk', serviceId: 'sac_sakal' },
       { id: 'e3', img: '/gallery/erkek-3.jpg', title: 'Cilt & Buhar Maskesi', subtitle: 'Saç + Sakal + Maske · 90 dk', serviceId: 'sac_sakal_maske' },
-      { id: 'e4', img: '/gallery/erkek-4.jpg', title: 'Damat & VIP Bakım', subtitle: 'Damat Paketi · 120 dk', serviceId: 'damat_paketi' },
+      { id: 'e4', img: '/gallery/erkek-4.jpg', title: 'Damat & VIP Bakım', subtitle: 'Damat Tıraşı / Bakım Paketi · 120 dk', serviceId: 'damat_paketi' },
     ],
     bayan: [
       { id: 'b1', img: '/gallery/bayan-1.jpg', title: 'Katlı Kesim & Fön', subtitle: 'Saç Kesimi & Yıkama · 45 dk', serviceId: 'bayan_sac_kesim' },
@@ -385,7 +422,7 @@
         const priceLookup = Object.fromEntries(DEFAULT_SERVICES.map((s) => [s.hizmet_id, s.fiyat_tl]));
         state.services = data.hizmetler.map((h) => ({
           hizmet_id: h.hizmet_id,
-          hizmet_adi: h.hizmet_adi,
+          hizmet_adi: formatServiceTitle(h.hizmet_adi),
           sure_dakika: Number(h.sure_dakika),
           fiyat_tl: h.fiyat_tl !== null && h.fiyat_tl !== undefined
             ? Number(h.fiyat_tl)
@@ -650,6 +687,7 @@
 
         return `
           <div class="service-card ${selected ? 'selected' : ''}" data-service-id="${s.hizmet_id}" role="button" tabindex="0" aria-pressed="${selected}">
+            <span class="service-bg-icon" aria-hidden="true">${getServiceBgIcon(s.hizmet_id)}</span>
             <div class="service-info">
               <div class="service-name">${s.hizmet_adi}</div>
               <span class="service-duration">
