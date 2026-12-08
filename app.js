@@ -335,6 +335,11 @@
     customerName: document.getElementById('customerName'),
     customerPhone: document.getElementById('customerPhone'),
     kvkkCheck: document.getElementById('kvkkCheck'),
+    openKvkkModalBtn: document.getElementById('openKvkkModalBtn'),
+    kvkkModal: document.getElementById('kvkkModal'),
+    kvkkBackdrop: document.getElementById('kvkkBackdrop'),
+    kvkkCloseBtn: document.getElementById('kvkkCloseBtn'),
+    kvkkAcceptBtn: document.getElementById('kvkkAcceptBtn'),
     formError: document.getElementById('formError'),
     submitBookingBtn: document.getElementById('submitBookingBtn'),
 
@@ -688,6 +693,16 @@
     if (!el.galleryLightbox) return;
     el.galleryLightbox.classList.add('hidden');
     activeLightboxServiceId = null;
+  }
+
+  function openKvkkModal() {
+    if (!el.kvkkModal) return;
+    el.kvkkModal.classList.remove('hidden');
+  }
+
+  function closeKvkkModal() {
+    if (!el.kvkkModal) return;
+    el.kvkkModal.classList.add('hidden');
   }
 
   function activateTab(tabName) {
@@ -1094,8 +1109,27 @@
       });
     }
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeGalleryLightbox();
+      if (e.key === 'Escape') {
+        closeGalleryLightbox();
+        closeKvkkModal();
+      }
     });
+
+    if (el.openKvkkModalBtn) {
+      el.openKvkkModalBtn.addEventListener('click', (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        openKvkkModal();
+      });
+    }
+    if (el.kvkkBackdrop) el.kvkkBackdrop.addEventListener('click', closeKvkkModal);
+    if (el.kvkkCloseBtn) el.kvkkCloseBtn.addEventListener('click', closeKvkkModal);
+    if (el.kvkkAcceptBtn) {
+      el.kvkkAcceptBtn.addEventListener('click', () => {
+        if (el.kvkkCheck) el.kvkkCheck.checked = true;
+        closeKvkkModal();
+      });
+    }
 
     if (el.heroBackBtn) {
       el.heroBackBtn.addEventListener('click', () => {

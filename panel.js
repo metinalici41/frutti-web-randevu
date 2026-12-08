@@ -671,7 +671,7 @@
     try {
       const res = await apiPost('panel-kod-gonder', { isletme_id: ISLETME_ID, telefon: phone });
       state.phone = phone;
-      el.otpInfoText.textContent = `${res.calisan_adi || 'Personel'} için WhatsApp'a 6 haneli giriş kodu gönderildi.`;
+      el.otpInfoText.textContent = res.message || "Numara sistemde kayıtlı ise WhatsApp'a 6 haneli giriş kodu gönderildi.";
       el.phoneForm.classList.add('hidden');
       el.codeForm.classList.remove('hidden');
       el.codeInput.focus();

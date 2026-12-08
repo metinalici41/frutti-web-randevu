@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261208o" />
+  <link rel="stylesheet" href="/styles.css?v=20261208p" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -332,7 +332,7 @@
           <label class="consent-row" for="kvkkCheck">
             <input type="checkbox" id="kvkkCheck" required />
             <span>
-              Randevu onayı, hatırlatma ve iptal bilgilendirmelerinin bu numaraya <strong>WhatsApp</strong> üzerinden gönderilmesini kabul ediyorum.
+              <button type="button" id="openKvkkModalBtn" class="kvkk-inline-link">KVKK Aydınlatma Metni</button>'ni okudum; randevu onayı, hatırlatma ve iptal bilgilendirmelerinin bu numaraya <strong>WhatsApp</strong> üzerinden gönderilmesini kabul ediyorum.
             </span>
           </label>
 
@@ -408,8 +408,28 @@
         </div>
       </div>
     </div>
+
+    <div id="kvkkModal" class="lightbox hidden" role="dialog" aria-modal="true" aria-labelledby="kvkkModalTitle">
+      <div class="lightbox-backdrop" id="kvkkBackdrop"></div>
+      <div class="kvkk-sheet">
+        <div class="kvkk-head">
+          <h3 id="kvkkModalTitle">KVKK Aydınlatma Metni</h3>
+          <button type="button" class="kvkk-close" id="kvkkCloseBtn" aria-label="Kapat">&times;</button>
+        </div>
+        <div class="kvkk-body">
+          <p><strong>Veri Sorumlusu:</strong> Frutti Kuaför (İzmit / Kocaeli).</p>
+          <p><strong>İşlenen Kişisel Veriler:</strong> Ad-soyad, cep telefonu numarası, seçilen hizmet, kuaför ve randevu tarih/saat bilgileri.</p>
+          <p><strong>İşleme Amacı:</strong> 6698 sayılı KVKK uyarınca online randevunuzun oluşturulması, WhatsApp üzerinden onay, hatırlatma ve iptal bildirimlerinin iletilmesi.</p>
+          <p><strong>Veri Güvenliği ve Paylaşım:</strong> Verileriniz HTTPS ile şifreli olarak iletilir, yalnızca randevu hizmeti sunan yetkili salon personeli tarafından görüntülenir; reklam veya pazarlama amacıyla üçüncü kişilerle paylaşılmaz.</p>
+          <p><strong>Haklarınız:</strong> KVKK m.11 kapsamında verilerinize erişme, düzeltme veya silinmesini talep etme hakkına sahipsiniz.</p>
+        </div>
+        <div class="kvkk-foot">
+          <button type="button" id="kvkkAcceptBtn" class="kvkk-accept-btn">Okudum, Onaylıyorum</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script src="/app.js?v=20261208o"></script>
+  <script src="/app.js?v=20261208p"></script>
 </body>
 </html>
