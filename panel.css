@@ -250,6 +250,11 @@ button, input, select {
   cursor: pointer;
 }
 
+.btn-ghost:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 .btn-ghost.danger {
   color: var(--danger);
   border-color: #E8C7C7;
@@ -264,6 +269,11 @@ button, input, select {
   text-decoration: none;
   cursor: pointer;
   padding: 4px 0;
+}
+
+.btn-link:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
 }
 
 .alert-error {
@@ -670,6 +680,14 @@ button, input, select {
 }
 
 /* Status Tabs & Appointments */
+.appt-search-row {
+  margin-bottom: 10px;
+}
+
+.appt-search-row .field-input {
+  width: 100%;
+}
+
 .status-tabs {
   display: flex;
   gap: 6px;

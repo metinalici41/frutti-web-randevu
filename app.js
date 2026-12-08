@@ -159,6 +159,7 @@
 
   const state = {
     step: 1,
+    activeTab: 'hizmetler',
     salon: { ...DEFAULT_SALON, aktif_kategoriler: initialCategories },
     activeCategories: initialCategories,
     selectedCategory: initialSelectedCategory,
@@ -308,6 +309,7 @@
     footerServiceSummary: document.getElementById('footerServiceSummary'),
     footerServicePrice: document.getElementById('footerServicePrice'),
     toStep2Btn: document.getElementById('toStep2Btn'),
+    heroBackBtn: document.getElementById('heroBackBtn'),
     favBtn: document.getElementById('favBtn'),
     shareBtn: document.getElementById('shareBtn'),
 
@@ -402,8 +404,12 @@
   }
 
   // ==================== API / SLOT LOGIC ====================
-  async function loadSalonInfoFromApiIfEnabled() {
-    if (!CONFIG.API_BASE_URL) return;
+  let lastSalonSyncAt = 0;
+  let salonSyncInFlight = false;
+
+  async function loadSalonInfoFromApiIfEnabled(options = {}) {
+    if (!CONFIG.API_BASE_URL || salonSyncInFlight) return;
+    salonSyncInFlight = true;
     try {
       const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
       const qs = new URLSearchParams({ isletme_id: CONFIG.ISLETME_ID });
@@ -412,6 +418,7 @@
       const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
+      lastSalonSyncAt = Date.now();
       if (data.isletme_adi) {
         state.salon.isletme_adi = data.isletme_adi.toLocaleUpperCase('tr-TR');
       }
@@ -467,10 +474,20 @@
       renderSalonHeader();
       renderServices();
       renderStaffPreview();
+      if (state.step === 2) {
+        const prevDateIso = state.selectedDateIso;
+        renderDateStrip();
+        if (state.selectedDateIso !== prevDateIso) {
+          state.selectedSlot = null;
+          await fetchSlotsForCurrentSelection();
+        }
+      }
     } catch {
-      if (CONFIG.API_BASE_URL) {
+      if (CONFIG.API_BASE_URL && !options.silent) {
         showToast('Canlı bağlantı kurulamadı, demo verisi gösteriliyor');
       }
+    } finally {
+      salonSyncInFlight = false;
     }
   }
 
@@ -674,6 +691,7 @@
   }
 
   function activateTab(tabName) {
+    state.activeTab = tabName;
     document.querySelectorAll('.tab-btn').forEach((b) => {
       const active = b.dataset.tab === tabName;
       b.classList.toggle('active', active);
@@ -1079,6 +1097,21 @@
       if (e.key === 'Escape') closeGalleryLightbox();
     });
 
+    if (el.heroBackBtn) {
+      el.heroBackBtn.addEventListener('click', () => {
+        if (state.activeTab && state.activeTab !== 'hizmetler') {
+          activateTab('hizmetler');
+          return;
+        }
+        if (document.referrer && window.history.length > 1) {
+          window.history.back();
+          return;
+        }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        showToast('Frutti Kuaför ana ekranındasınız');
+      });
+    }
+
     el.favBtn.addEventListener('click', () => {
       const liked = el.favBtn.classList.toggle('liked');
       el.favBtn.setAttribute('aria-pressed', String(liked));
@@ -1326,6 +1359,16 @@
   bindEvents();
   loadSalonInfoFromApiIfEnabled();
   setInterval(renderSalonStatus, 60000);
+
+  function refreshSalonOnReturn() {
+    if (document.hidden || !CONFIG.API_BASE_URL) return;
+    if (Date.now() - lastSalonSyncAt < 15000) return;
+    loadSalonInfoFromApiIfEnabled({ silent: true });
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshSalonOnReturn();
+  });
+  window.addEventListener('focus', refreshSalonOnReturn);
 
   window.FruttiApp = {
     reset: resetFlow,

@@ -13,6 +13,7 @@
     preset: 'month',
     selectedStaffId: '',
     statusFilter: 'all',
+    searchQuery: '',
     data: null,
     editingAppt: null,
     editingCommissionStaff: null,
@@ -73,6 +74,7 @@
 
     appointmentsCountLabel: document.getElementById('appointmentsCountLabel'),
     exportCsvBtn: document.getElementById('exportCsvBtn'),
+    apptSearchInput: document.getElementById('apptSearchInput'),
     statusTabs: document.getElementById('statusTabs'),
     appointmentsList: document.getElementById('appointmentsList'),
 
@@ -205,12 +207,49 @@
     el.loginError.classList.remove('hidden');
   }
 
+  let otpCooldownTimer = null;
+  let otpCooldownRemaining = 0;
+
+  function clearOtpCooldown() {
+    if (otpCooldownTimer) {
+      clearInterval(otpCooldownTimer);
+      otpCooldownTimer = null;
+    }
+    otpCooldownRemaining = 0;
+    if (el.resendCodeBtn) {
+      el.resendCodeBtn.disabled = false;
+      el.resendCodeBtn.textContent = 'Kodu Tekrar Gönder';
+    }
+  }
+
+  function startOtpCooldown(seconds = 30) {
+    clearOtpCooldown();
+    otpCooldownRemaining = seconds;
+    const updateBtn = () => {
+      if (!el.resendCodeBtn) return;
+      if (otpCooldownRemaining > 0) {
+        el.resendCodeBtn.disabled = true;
+        el.resendCodeBtn.textContent = `Tekrar gönder (${otpCooldownRemaining} sn)`;
+      } else {
+        clearOtpCooldown();
+      }
+    };
+    updateBtn();
+    otpCooldownTimer = setInterval(() => {
+      otpCooldownRemaining -= 1;
+      updateBtn();
+    }, 1000);
+  }
+
   function switchToLogin() {
+    clearOtpCooldown();
     closePriceModal();
     closePricesListModal();
     closeEditModal();
     closeCommissionModal();
     state.token = '';
+    state.searchQuery = '';
+    if (el.apptSearchInput) el.apptSearchInput.value = '';
     localStorage.removeItem(TOKEN_KEY);
     el.dashboardView.classList.add('hidden');
     el.loginView.classList.remove('hidden');
@@ -238,12 +277,18 @@
   }
 
   function getFilteredAppointments() {
-    const list = Array.isArray(state.data?.randevular) ? state.data.randevular : [];
-    if (state.statusFilter === 'all') return list;
+    let list = Array.isArray(state.data?.randevular) ? state.data.randevular : [];
     if (state.statusFilter === 'iptal_gelmedi') {
-      return list.filter((r) => r.etkin_durum === 'iptal' || r.etkin_durum === 'gelmedi');
+      list = list.filter((r) => r.etkin_durum === 'iptal' || r.etkin_durum === 'gelmedi');
+    } else if (state.statusFilter !== 'all') {
+      list = list.filter((r) => r.etkin_durum === state.statusFilter);
     }
-    return list.filter((r) => r.etkin_durum === state.statusFilter);
+    const q = (state.searchQuery || '').trim().toLocaleLowerCase('tr-TR');
+    if (!q) return list;
+    return list.filter((r) =>
+      [r.musteri_adi, r.musteri_telefon, r.hizmet_adi, r.calisan_adi, r.odeme_notu, r.tarih]
+        .some((v) => String(v || '').toLocaleLowerCase('tr-TR').includes(q)),
+    );
   }
 
   function renderDashboard() {
@@ -469,10 +514,15 @@
       .join('');
   }
 
-  async function loadReport() {
+  async function loadReport(options = {}) {
+    const manual = Boolean(options && options.manual);
     if (!state.token) {
       switchToLogin();
       return;
+    }
+    if (manual && el.refreshBtn) {
+      el.refreshBtn.disabled = true;
+      el.refreshBtn.textContent = 'Yenileniyor...';
     }
     try {
       const data = await apiPost('panel-rapor', {
@@ -484,12 +534,20 @@
       state.data = data;
       switchToDashboard();
       renderDashboard();
+      if (manual) {
+        showToast('Veriler güncellendi');
+      }
     } catch (err) {
       if (err.status === 401) {
         showToast('Oturum süresi doldu');
         switchToLogin();
       } else {
         showToast(err.message || 'Rapor yüklenemedi');
+      }
+    } finally {
+      if (manual && el.refreshBtn) {
+        el.refreshBtn.disabled = false;
+        el.refreshBtn.textContent = 'Yenile';
       }
     }
   }
@@ -606,12 +664,18 @@
       el.phoneForm.classList.add('hidden');
       el.codeForm.classList.remove('hidden');
       el.codeInput.focus();
+      startOtpCooldown(30);
       showToast('Giriş kodu WhatsApp ile gönderildi');
     } catch (err) {
+      if (err.status === 429) {
+        startOtpCooldown(30);
+      }
       showLoginError(err.message || 'Kod gönderilemedi.');
     } finally {
       el.sendCodeBtn.disabled = false;
-      el.resendCodeBtn.disabled = false;
+      if (otpCooldownRemaining <= 0) {
+        el.resendCodeBtn.disabled = false;
+      }
     }
   }
 
@@ -623,6 +687,7 @@
   el.resendCodeBtn.addEventListener('click', () => handleSendOtp());
 
   el.changePhoneBtn.addEventListener('click', () => {
+    clearOtpCooldown();
     el.codeForm.classList.add('hidden');
     el.phoneForm.classList.remove('hidden');
     el.codeInput.value = '';
@@ -640,6 +705,7 @@
         telefon: state.phone || el.phoneInput.value.trim(),
         kod,
       });
+      clearOtpCooldown();
       state.token = res.token;
       localStorage.setItem(TOKEN_KEY, res.token);
       showToast('Hoş geldiniz!');
@@ -651,7 +717,7 @@
     }
   });
 
-  el.refreshBtn.addEventListener('click', () => loadReport());
+  el.refreshBtn.addEventListener('click', () => loadReport({ manual: true }));
   el.logoutBtn.addEventListener('click', () => {
     const currentToken = state.token;
     switchToLogin();
@@ -689,6 +755,13 @@
     state.selectedStaffId = chip.dataset.staffId || '';
     loadReport();
   });
+
+  if (el.apptSearchInput) {
+    el.apptSearchInput.addEventListener('input', () => {
+      state.searchQuery = el.apptSearchInput.value || '';
+      renderAppointmentsList();
+    });
+  }
 
   el.statusTabs.addEventListener('click', (e) => {
     const tab = e.target.closest('.status-tab');

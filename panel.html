@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css?v=20261208e" />
+  <link rel="stylesheet" href="/panel.css?v=20261208f" />
 </head>
 <body>
   <div class="panel-shell">
@@ -170,6 +170,15 @@
           </div>
           <button type="button" id="exportCsvBtn" class="btn-outline sm">Excel (CSV) İndir</button>
         </div>
+        <div class="appt-search-row">
+          <input
+            type="search"
+            id="apptSearchInput"
+            class="field-input sm"
+            placeholder="Müşteri adı, telefon, hizmet veya kuaför ara..."
+            autocomplete="off"
+          />
+        </div>
         <div class="status-tabs" id="statusTabs">
           <button type="button" class="status-tab active" data-status="all">Tümü</button>
           <button type="button" class="status-tab" data-status="tamamlandi">Tamamlanan</button>
@@ -276,6 +285,6 @@
     </div>
   </div>
 
-  <script src="/panel.js?v=20261208e"></script>
+  <script src="/panel.js?v=20261208f"></script>
 </body>
 </html>
