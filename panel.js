@@ -328,7 +328,7 @@
     el.kpiPendingSub.textContent = `${oz.bekleyen_adet || 0} bekleyen randevu`;
 
     const myRate = Number(u.komisyon_orani || 0);
-    el.kpiCommissionLabel.textContent = isAdmin && !state.selectedStaffId ? 'Toplam Prim' : 'Hakediş / Prim';
+    el.kpiCommissionLabel.textContent = isAdmin && !state.selectedStaffId ? 'Hakediş' : 'Hakediş / Prim';
     el.kpiCommission.textContent = formatMoney(oz.toplam_komisyon);
     if (isAdmin && !state.selectedStaffId) {
       el.kpiCommissionSub.textContent = 'Personel prim toplamı';
