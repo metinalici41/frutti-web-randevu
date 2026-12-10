@@ -4,6 +4,7 @@
   const API_BASE = 'https://n8n.metinruzgar.com/webhook';
   const ISLETME_ID = 'frutti_kuafor';
   const TOKEN_KEY = 'frutti_panel_token';
+  const VIEW_MODE_KEY = 'frutti_panel_view_mode';
 
   const state = {
     token: localStorage.getItem(TOKEN_KEY) || '',
@@ -41,6 +42,7 @@
     roleBadge: document.getElementById('roleBadge'),
     userSubtitle: document.getElementById('userSubtitle'),
     refreshBtn: document.getElementById('refreshBtn'),
+    viewModeBtn: document.getElementById('viewModeBtn'),
     logoutBtn: document.getElementById('logoutBtn'),
     salonStatusBtn: document.getElementById('salonStatusBtn'),
     openPricesBtn: document.getElementById('openPricesBtn'),
@@ -112,6 +114,26 @@
     priceCancelBtn: document.getElementById('priceCancelBtn'),
     priceSaveBtn: document.getElementById('priceSaveBtn'),
   };
+
+  function applyViewMode(mode, { persist = false } = {}) {
+    const isMobile = mode === 'mobile';
+    document.body.classList.toggle('mobile-mode', isMobile);
+    if (el.viewModeBtn) {
+      el.viewModeBtn.setAttribute('aria-pressed', String(isMobile));
+      el.viewModeBtn.setAttribute('title', isMobile ? 'Geniş görünüme geç' : 'Mobil görünüme geç');
+      const labelEl = el.viewModeBtn.querySelector('.view-mode-label');
+      const iconEl = el.viewModeBtn.querySelector('.view-mode-icon');
+      if (labelEl) labelEl.textContent = isMobile ? 'Geniş' : 'Mobil';
+      if (iconEl) {
+        iconEl.innerHTML = isMobile
+          ? '<rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/>'
+          : '<rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/>';
+      }
+    }
+    if (persist) {
+      localStorage.setItem(VIEW_MODE_KEY, isMobile ? 'mobile' : 'desktop');
+    }
+  }
 
   let toastTimer = null;
   function showToast(msg) {
@@ -729,6 +751,13 @@
   });
 
   el.refreshBtn.addEventListener('click', () => loadReport({ manual: true }));
+  if (el.viewModeBtn) {
+    el.viewModeBtn.addEventListener('click', () => {
+      const nextMode = document.body.classList.contains('mobile-mode') ? 'desktop' : 'mobile';
+      applyViewMode(nextMode, { persist: true });
+      showToast(nextMode === 'mobile' ? 'Mobil görünüm aktif' : 'Geniş görünüm aktif');
+    });
+  }
   el.logoutBtn.addEventListener('click', () => {
     const currentToken = state.token;
     switchToLogin();
@@ -954,6 +983,11 @@
   });
 
   // ==================== INIT ====================
+  const urlView = (new URLSearchParams(window.location.search).get('view') || '').trim().toLowerCase();
+  const initialViewMode = urlView === 'mobile' || urlView === 'desktop'
+    ? urlView
+    : (localStorage.getItem(VIEW_MODE_KEY) || 'desktop');
+  applyViewMode(initialViewMode, { persist: urlView === 'mobile' || urlView === 'desktop' });
   applyPresetDates('month');
   if (state.token) {
     loadReport();
