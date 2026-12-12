@@ -23,8 +23,45 @@
     priceCategoryFilter: 'all',
     editingService: null,
     galleryCategoryFilter: 'all',
+    galleryUploadType: 'image',
+    galleryValidation: { ready: false, valid: false, checks: [] },
     selectedGalleryFile: null,
     statusSaving: false,
+  };
+
+  const GALLERY_CRITERIA = {
+    image: {
+      title: 'Fotoğraf Yükleme Kriterleri',
+      fileLabel: 'Fotoğraf Dosyası Seç',
+      accept: 'image/jpeg,image/png,image/webp',
+      maxBytes: 10 * 1024 * 1024,
+      minSide: 600,
+      minRatio: 0.5,
+      maxRatio: 2.0,
+      rules: [
+        { key: 'format', label: 'Format', expected: 'JPG, PNG veya WEBP' },
+        { key: 'size', label: 'Dosya Boyutu', expected: 'En fazla 10 MB (otomatik optimize)' },
+        { key: 'resolution', label: 'Çözünürlük', expected: 'Kısa kenar en az 600 px (önerilen 1080×1350)' },
+        { key: 'ratio', label: 'En / Boy Oranı', expected: '1:2 – 2:1 arası (önerilen 4:5 veya 1:1)' },
+      ],
+    },
+    video: {
+      title: 'Video Yükleme Kriterleri',
+      fileLabel: 'Video Dosyası Seç',
+      accept: 'video/mp4,video/webm,video/quicktime',
+      maxBytes: 40 * 1024 * 1024,
+      minDuration: 3,
+      maxDuration: 60,
+      minSide: 480,
+      minRatio: 0.45,
+      maxRatio: 1.9,
+      rules: [
+        { key: 'format', label: 'Format', expected: 'MP4, WEBM veya MOV' },
+        { key: 'size', label: 'Dosya Boyutu', expected: 'En fazla 40 MB' },
+        { key: 'duration', label: 'Video Süresi', expected: '3 – 60 saniye arası' },
+        { key: 'resolution', label: 'Çözünürlük & Oran', expected: 'Kısa kenar ≥ 480 px, 9:16 veya 4:5 dikey' },
+      ],
+    },
   };
 
   const el = {
@@ -140,8 +177,14 @@
     galleryManageModalBackdrop: document.getElementById('galleryManageModalBackdrop'),
     galleryManageModalClose: document.getElementById('galleryManageModalClose'),
     addGalleryForm: document.getElementById('addGalleryForm'),
+    galleryUploadTypeTabs: document.getElementById('galleryUploadTypeTabs'),
+    galleryCriteriaBox: document.getElementById('galleryCriteriaBox'),
+    galleryCriteriaTitle: document.getElementById('galleryCriteriaTitle'),
+    galleryCriteriaStatusBadge: document.getElementById('galleryCriteriaStatusBadge'),
+    galleryCriteriaList: document.getElementById('galleryCriteriaList'),
     newGalleryCategorySelect: document.getElementById('newGalleryCategorySelect'),
     newGalleryServiceSelect: document.getElementById('newGalleryServiceSelect'),
+    newGalleryFileLabel: document.getElementById('newGalleryFileLabel'),
     newGalleryFileInput: document.getElementById('newGalleryFileInput'),
     newGalleryPreviewWrap: document.getElementById('newGalleryPreviewWrap'),
     newGalleryPreviewImg: document.getElementById('newGalleryPreviewImg'),
@@ -516,12 +559,12 @@
     el.kpiPendingSub.textContent = `${oz.bekleyen_adet || 0} bekleyen randevu`;
 
     const myRate = Number(u.komisyon_orani || 0);
-    el.kpiCommissionLabel.textContent = isAdmin && !state.selectedStaffId ? 'Hakediş' : 'Hakediş / Prim';
+    el.kpiCommissionLabel.textContent = isAdmin && !state.selectedStaffId ? 'Hakediş' : 'Hakediş / Kazanç';
     el.kpiCommission.textContent = formatMoney(oz.toplam_komisyon);
     if (isAdmin && !state.selectedStaffId) {
-      el.kpiCommissionSub.textContent = 'Personel prim toplamı';
+      el.kpiCommissionSub.textContent = 'Personel kazanç toplamı';
     } else {
-      el.kpiCommissionSub.textContent = myRate > 0 ? `Prim oranı: %${myRate}` : 'Prim oranı tanımlı değil';
+      el.kpiCommissionSub.textContent = myRate > 0 ? `Kazanç: %${myRate}` : 'Kazanç tanımlı değil';
     }
 
     if (isAdmin) {
@@ -544,9 +587,9 @@
             <div class="staff-sum-top">
               <div>
                 <div class="staff-sum-name">${escapeHtml(p.calisan_adi)}</div>
-                <div class="card-hint">${p.tamamlanan_adet || 0} işlem · Prim %${Number(p.komisyon_orani || 0)}</div>
+                <div class="card-hint">${p.tamamlanan_adet || 0} işlem · Kazanç %${Number(p.komisyon_orani || 0)}</div>
               </div>
-              <button type="button" class="btn-mini edit-commission-btn" data-staff-id="${escapeHtml(p.calisan_id)}" data-staff-name="${escapeHtml(p.calisan_adi)}" data-rate="${Number(p.komisyon_orani || 0)}">Prim %</button>
+              <button type="button" class="btn-mini edit-commission-btn" data-staff-id="${escapeHtml(p.calisan_id)}" data-staff-name="${escapeHtml(p.calisan_adi)}" data-rate="${Number(p.komisyon_orani || 0)}">Kazanç %</button>
             </div>
             <div class="staff-sum-metrics">
               <div><span>Ciro</span><strong>${formatMoney(p.ciro)}</strong></div>
@@ -854,7 +897,7 @@
 
   function openCommissionModal(staffId, staffName, rate) {
     state.editingCommissionStaff = { calisan_id: staffId, calisan_adi: staffName };
-    el.commissionModalMeta.textContent = `${staffName} için tamamlanan işlemlerde uygulanacak prim yüzdesi`;
+    el.commissionModalMeta.textContent = `${staffName} için tamamlanan işlemlerde uygulanacak kazanç yüzdesi`;
     el.commissionRateInput.value = Number(rate || 0);
     if (IS_DEMO_MODE) {
       const rateVal = Number(el.commissionRateInput.value);
@@ -865,7 +908,7 @@
         target.salon_net_tl = target.ciro - target.komisyon_tl;
       }
       closeCommissionModal();
-      showToast('Prim oranı güncellendi');
+      showToast('Kazanç güncellendi');
       renderDashboard();
       return;
     }
@@ -954,7 +997,7 @@
                 <span>${escapeHtml(p.calisan_adi)}</span>
                 <span class="staff-role-pill">${escapeHtml(roleLabel)}</span>
               </div>
-              <div class="staff-manage-meta">${escapeHtml(unvanTxt)}${escapeHtml(telTxt)} · Prim %${Number(p.komisyon_orani || 0)}</div>
+              <div class="staff-manage-meta">${escapeHtml(unvanTxt)}${escapeHtml(telTxt)} · Kazanç %${Number(p.komisyon_orani || 0)}</div>
             </div>
             ${
               isSelf
@@ -993,12 +1036,63 @@
   }
 
   let previewObjectUrl = null;
+  let galleryInspectSeq = 0;
+
+  function renderGalleryCriteria() {
+    const spec = GALLERY_CRITERIA[state.galleryUploadType] || GALLERY_CRITERIA.image;
+    const val = state.galleryValidation || { ready: false, valid: false, checks: [] };
+
+    if (el.galleryCriteriaTitle) el.galleryCriteriaTitle.textContent = spec.title;
+    if (el.newGalleryFileLabel) el.newGalleryFileLabel.textContent = spec.fileLabel;
+    if (el.newGalleryFileInput) el.newGalleryFileInput.setAttribute('accept', spec.accept);
+
+    if (el.galleryCriteriaStatusBadge) {
+      el.galleryCriteriaStatusBadge.classList.remove('neutral', 'ok', 'fail');
+      if (!val.ready) {
+        el.galleryCriteriaStatusBadge.classList.add('neutral');
+        el.galleryCriteriaStatusBadge.textContent = 'Kriterlere uygun dosya seçin';
+      } else if (val.valid) {
+        el.galleryCriteriaStatusBadge.classList.add('ok');
+        el.galleryCriteriaStatusBadge.textContent = '✓ Kriterlere Uygun';
+      } else {
+        el.galleryCriteriaStatusBadge.classList.add('fail');
+        el.galleryCriteriaStatusBadge.textContent = '✕ Kriterlere Uygun Değil';
+      }
+    }
+
+    if (el.galleryCriteriaList) {
+      const checkByKey = Object.fromEntries((val.checks || []).map((c) => [c.key, c]));
+      el.galleryCriteriaList.innerHTML = spec.rules
+        .map((rule) => {
+          const measured = checkByKey[rule.key];
+          const cls = measured ? (measured.ok ? 'pass' : 'fail') : '';
+          const icon = measured ? (measured.ok ? '✓' : '✕') : '•';
+          const detailHtml = measured && measured.actual
+            ? ` <span class="criteria-actual">(${escapeHtml(measured.actual)})</span>`
+            : '';
+          return `
+            <li class="criteria-item ${cls}">
+              <span class="criteria-item-icon">${icon}</span>
+              <span><strong>${escapeHtml(rule.label)}:</strong> ${escapeHtml(rule.expected)}${detailHtml}</span>
+            </li>
+          `;
+        })
+        .join('');
+    }
+
+    if (el.addGallerySaveBtn) {
+      el.addGallerySaveBtn.disabled = !(val.ready && val.valid);
+    }
+  }
+
   function clearGalleryPreview() {
+    galleryInspectSeq += 1;
     if (previewObjectUrl) {
       URL.revokeObjectURL(previewObjectUrl);
       previewObjectUrl = null;
     }
     state.selectedGalleryFile = null;
+    state.galleryValidation = { ready: false, valid: false, checks: [] };
     if (el.newGalleryPreviewWrap) el.newGalleryPreviewWrap.classList.add('hidden');
     if (el.newGalleryPreviewImg) {
       el.newGalleryPreviewImg.classList.add('hidden');
@@ -1011,6 +1105,128 @@
       el.newGalleryPreviewVideo.load();
     }
     if (el.newGalleryFileMeta) el.newGalleryFileMeta.textContent = '';
+    renderGalleryCriteria();
+  }
+
+  function setGalleryUploadType(type) {
+    const nextType = type === 'video' ? 'video' : 'image';
+    state.galleryUploadType = nextType;
+    if (el.galleryUploadTypeTabs) {
+      el.galleryUploadTypeTabs.querySelectorAll('.upload-type-btn').forEach((btn) => {
+        const active = btn.dataset.uploadType === nextType;
+        btn.classList.toggle('active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+    }
+    if (el.newGalleryFileInput) el.newGalleryFileInput.value = '';
+    if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
+    clearGalleryPreview();
+  }
+
+  async function inspectSelectedGalleryFile(file, expectedType) {
+    const spec = GALLERY_CRITERIA[expectedType] || GALLERY_CRITERIA.image;
+    const isVideoMime = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+    const isImageMime = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
+    const formatOk = expectedType === 'video'
+      ? (['video/mp4', 'video/webm', 'video/quicktime'].includes((file.type || '').toLowerCase().split(';')[0]) || /\.(mp4|webm|mov)$/i.test(file.name))
+      : (['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes((file.type || '').toLowerCase().split(';')[0]) || /\.(jpe?g|png|webp)$/i.test(file.name));
+
+    const mb = file.size / (1024 * 1024);
+    const sizeOk = file.size > 0 && file.size <= spec.maxBytes;
+    const formatActual = formatOk
+      ? ((file.name.split('.').pop() || '').toUpperCase() || file.type)
+      : (isVideoMime && expectedType === 'image' ? 'Video seçildi — Fotoğraf gerekli' : (isImageMime && expectedType === 'video' ? 'Fotoğraf seçildi — Video gerekli' : 'Desteklenmeyen format'));
+
+    if (!formatOk) {
+      const checks = spec.rules.map((r) => {
+        if (r.key === 'format') return { key: 'format', ok: false, actual: formatActual, error: `Seçilen dosya ${spec.rules[0].expected} formatında olmalıdır.` };
+        if (r.key === 'size') return { key: 'size', ok: sizeOk, actual: `${mb.toFixed(1)} MB` };
+        return { key: r.key, ok: false, actual: 'Kontrol edilemedi' };
+      });
+      return { ready: true, valid: false, checks, firstError: checks[0].error };
+    }
+
+    const objUrl = URL.createObjectURL(file);
+    try {
+      if (expectedType === 'image') {
+        const dims = await new Promise((resolve) => {
+          const img = new Image();
+          img.onload = () => resolve({ ok: true, w: img.naturalWidth || 0, h: img.naturalHeight || 0 });
+          img.onerror = () => resolve({ ok: false, w: 0, h: 0 });
+          img.src = objUrl;
+        });
+        const minSide = Math.min(dims.w, dims.h);
+        const ratio = dims.h > 0 ? dims.w / dims.h : 0;
+        const resOk = dims.ok && minSide >= spec.minSide;
+        const ratioOk = dims.ok && ratio >= spec.minRatio && ratio <= spec.maxRatio;
+        const checks = [
+          { key: 'format', ok: true, actual: formatActual },
+          { key: 'size', ok: sizeOk, actual: `${mb.toFixed(1)} MB`, error: !sizeOk ? 'Fotoğraf boyutu en fazla 10 MB olabilir.' : '' },
+          { key: 'resolution', ok: resOk, actual: dims.ok ? `${dims.w}×${dims.h} px` : 'Okunamadı', error: !resOk ? `Fotoğraf çözünürlüğü çok düşük (kısa kenar en az ${spec.minSide} px olmalı).` : '' },
+          { key: 'ratio', ok: ratioOk, actual: ratio > 0 ? `${ratio.toFixed(2)}:1` : 'Bilinmiyor', error: !ratioOk ? 'En/boy oranı çok dar veya çok geniş (1:2 – 2:1 arası olmalı).' : '' },
+        ];
+        const firstErr = checks.find((c) => !c.ok)?.error || '';
+        return { ready: true, valid: checks.every((c) => c.ok), checks, firstError: firstErr, metaText: `${dims.w}×${dims.h} px · ${mb.toFixed(1)} MB` };
+      }
+
+      const vMeta = await new Promise((resolve) => {
+        const video = document.createElement('video');
+        video.preload = 'metadata';
+        video.muted = true;
+        video.playsInline = true;
+        let done = false;
+        const finish = (res) => {
+          if (done) return;
+          done = true;
+          clearTimeout(timer);
+          video.removeAttribute('src');
+          video.load();
+          resolve(res);
+        };
+        const timer = setTimeout(() => finish({ ok: false, w: 0, h: 0, duration: 0 }), 4000);
+        video.onloadedmetadata = () => {
+          finish({
+            ok: true,
+            w: video.videoWidth || 0,
+            h: video.videoHeight || 0,
+            duration: Number(video.duration || 0),
+          });
+        };
+        video.onerror = () => finish({ ok: false, w: 0, h: 0, duration: 0 });
+        video.src = objUrl;
+      });
+      const dur = vMeta.duration;
+      const durOk = vMeta.ok && Number.isFinite(dur) && dur >= spec.minDuration && dur <= spec.maxDuration;
+      const minSide = Math.min(vMeta.w, vMeta.h);
+      const ratio = vMeta.h > 0 ? vMeta.w / vMeta.h : 0;
+      const resRatioOk = vMeta.ok && minSide >= spec.minSide && ratio >= spec.minRatio && ratio <= spec.maxRatio;
+      const checks = [
+        { key: 'format', ok: true, actual: formatActual },
+        { key: 'size', ok: sizeOk, actual: `${mb.toFixed(1)} MB`, error: !sizeOk ? 'Video boyutu en fazla 40 MB olabilir.' : '' },
+        {
+          key: 'duration',
+          ok: durOk,
+          actual: vMeta.ok && Number.isFinite(dur) ? `${dur.toFixed(1)} sn` : 'Okunamadı',
+          error: !durOk ? `Video süresi ${spec.minDuration} ile ${spec.maxDuration} saniye arasında olmalıdır.` : '',
+        },
+        {
+          key: 'resolution',
+          ok: resRatioOk,
+          actual: vMeta.ok && vMeta.w ? `${vMeta.w}×${vMeta.h} px` : 'Okunamadı',
+          error: !resRatioOk ? `Video en az ${spec.minSide} px ve 9:16–16:9 uyumlu dikey/kare kadrajda olmalıdır.` : '',
+        },
+      ];
+      const firstErr = checks.find((c) => !c.ok)?.error || '';
+      return {
+        ready: true,
+        valid: checks.every((c) => c.ok),
+        checks,
+        firstError: firstErr,
+        metaText: `${vMeta.w}×${vMeta.h} px · ${dur.toFixed(1)} sn · ${mb.toFixed(1)} MB`,
+      };
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
   }
 
   function renderGalleryManageSection() {
@@ -1066,6 +1282,7 @@
 
   function openGalleryManageModal() {
     if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
+    renderGalleryCriteria();
     renderGalleryManageSection();
     if (el.galleryManageModal) el.galleryManageModal.classList.remove('hidden');
   }
@@ -1365,7 +1582,7 @@
         target.salon_net_tl = target.ciro - target.komisyon_tl;
       }
       closeCommissionModal();
-      showToast('Prim oranı güncellendi');
+      showToast('Kazanç güncellendi');
       renderDashboard();
       return;
     }
@@ -1378,7 +1595,7 @@
         komisyon_orani: Number(el.commissionRateInput.value),
       });
       closeCommissionModal();
-      showToast('Prim oranı güncellendi');
+      showToast('Kazanç güncellendi');
       await loadReport();
     } catch (err) {
       el.commissionModalError.textContent = err.message || 'Güncellenemedi.';
@@ -1645,31 +1862,36 @@
     });
   }
 
+  if (el.galleryUploadTypeTabs) {
+    el.galleryUploadTypeTabs.addEventListener('click', (e) => {
+      const btn = e.target.closest('.upload-type-btn');
+      if (!btn) return;
+      setGalleryUploadType(btn.dataset.uploadType);
+    });
+  }
+
   if (el.newGalleryCategorySelect) {
     el.newGalleryCategorySelect.addEventListener('change', populateGalleryServiceOptions);
   }
 
   if (el.newGalleryFileInput) {
-    el.newGalleryFileInput.addEventListener('change', () => {
+    el.newGalleryFileInput.addEventListener('change', async () => {
       const file = el.newGalleryFileInput.files && el.newGalleryFileInput.files[0];
       clearGalleryPreview();
       if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
       if (!file) return;
 
-      const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
-      const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
-      if (!isVideo && !isImage) {
-        el.newGalleryFileInput.value = '';
+      const seq = ++galleryInspectSeq;
+      const uploadType = state.galleryUploadType;
+      const result = await inspectSelectedGalleryFile(file, uploadType);
+      if (seq !== galleryInspectSeq) return;
+
+      state.galleryValidation = result;
+      renderGalleryCriteria();
+
+      if (!result.valid) {
         if (el.galleryModalError) {
-          el.galleryModalError.textContent = 'Yalnızca resim (JPG, PNG, WEBP) veya video (MP4, WEBM, MOV) seçebilirsiniz.';
-          el.galleryModalError.classList.remove('hidden');
-        }
-        return;
-      }
-      if (isVideo && file.size > 40 * 1024 * 1024) {
-        el.newGalleryFileInput.value = '';
-        if (el.galleryModalError) {
-          el.galleryModalError.textContent = 'Video boyutu en fazla 40 MB olabilir.';
+          el.galleryModalError.textContent = result.firstError || 'Seçilen dosya yükleme kriterlerine uygun değil.';
           el.galleryModalError.classList.remove('hidden');
         }
         return;
@@ -1678,16 +1900,15 @@
       state.selectedGalleryFile = file;
       previewObjectUrl = URL.createObjectURL(file);
       if (el.newGalleryPreviewWrap) el.newGalleryPreviewWrap.classList.remove('hidden');
-      if (isVideo && el.newGalleryPreviewVideo) {
+      if (uploadType === 'video' && el.newGalleryPreviewVideo) {
         el.newGalleryPreviewVideo.src = previewObjectUrl;
         el.newGalleryPreviewVideo.classList.remove('hidden');
       } else if (el.newGalleryPreviewImg) {
         el.newGalleryPreviewImg.src = previewObjectUrl;
         el.newGalleryPreviewImg.classList.remove('hidden');
       }
-      const mb = (file.size / (1024 * 1024)).toFixed(1);
       if (el.newGalleryFileMeta) {
-        el.newGalleryFileMeta.textContent = `${isVideo ? 'Video' : 'Görsel'} · ${file.name} (${mb} MB)`;
+        el.newGalleryFileMeta.textContent = `${uploadType === 'video' ? 'Video' : 'Fotoğraf'} · ${file.name} (${result.metaText || ''})`;
       }
     });
   }
@@ -1707,9 +1928,9 @@
       e.preventDefault();
       if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
       const file = state.selectedGalleryFile || (el.newGalleryFileInput?.files && el.newGalleryFileInput.files[0]);
-      if (!file) {
+      if (!file || !state.galleryValidation?.valid) {
         if (el.galleryModalError) {
-          el.galleryModalError.textContent = 'Lütfen bir resim veya video dosyası seçin.';
+          el.galleryModalError.textContent = state.galleryValidation?.firstError || 'Lütfen yukarıdaki yükleme kriterlerine uygun bir dosya seçin.';
           el.galleryModalError.classList.remove('hidden');
         }
         return;
@@ -1721,7 +1942,7 @@
       const baslik = rawTitle || (kategori === 'bayan' ? 'Bayan Modeli' : 'Bay Modeli');
       const svcObj = (state.data?.hizmetler || []).find((s) => s.hizmet_id === hizmet_id);
       const alt_baslik = svcObj ? `${svcObj.hizmet_adi} · ${Number(svcObj.sure_dakika || 0)} dk` : '';
-      const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+      const isVideo = state.galleryUploadType === 'video';
 
       if (IS_DEMO_MODE) {
         const previewUrl = URL.createObjectURL(file);
@@ -1830,8 +2051,8 @@
         }
       } finally {
         if (el.addGallerySaveBtn) {
-          el.addGallerySaveBtn.disabled = false;
           el.addGallerySaveBtn.textContent = 'Galeriye Ekle';
+          el.addGallerySaveBtn.disabled = !(state.galleryValidation?.ready && state.galleryValidation?.valid);
         }
       }
     });

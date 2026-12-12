@@ -1198,6 +1198,111 @@ button, input, select {
   color: var(--text-muted);
 }
 
+.upload-type-tabs {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.upload-type-btn {
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+}
+
+.upload-type-btn.active {
+  background: var(--primary-tint);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+.criteria-box {
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 10px 12px;
+}
+
+.criteria-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--text-main);
+}
+
+.criteria-badge {
+  padding: 3px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.criteria-badge.neutral {
+  background: var(--bg-cream);
+  color: var(--text-muted);
+}
+
+.criteria-badge.ok {
+  background: var(--primary-tint);
+  color: var(--primary);
+}
+
+.criteria-badge.fail {
+  background: var(--danger-tint);
+  color: var(--danger);
+}
+
+.criteria-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.criteria-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--text-muted);
+}
+
+.criteria-item-icon {
+  flex-shrink: 0;
+  font-weight: 800;
+  width: 14px;
+  text-align: center;
+}
+
+.criteria-item.pass {
+  color: var(--primary);
+}
+
+.criteria-item.fail {
+  color: var(--danger);
+  font-weight: 600;
+}
+
+.criteria-actual {
+  color: inherit;
+  font-weight: 700;
+}
+
 /* ==================== MOBILE VIEW & DESKTOP TOGGLE ==================== */
 .view-mode-btn {
   gap: 5px;

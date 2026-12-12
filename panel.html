@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css?v=20261212a" />
+  <link rel="stylesheet" href="/panel.css?v=20261212b" />
 </head>
 <body>
   <div class="panel-shell">
@@ -145,7 +145,7 @@
           <div id="kpiPendingSub" class="kpi-sub">0 randevu</div>
         </div>
         <div class="kpi-card">
-          <div id="kpiCommissionLabel" class="kpi-label">Hakediş / Prim</div>
+          <div id="kpiCommissionLabel" class="kpi-label">Hakediş</div>
           <div id="kpiCommission" class="kpi-value">₺0</div>
           <div id="kpiCommissionSub" class="kpi-sub">—</div>
         </div>
@@ -160,7 +160,7 @@
       <div id="staffSummaryCard" class="panel-card hidden">
         <div class="card-head wrap">
           <div>
-            <h2>Personel Performansı &amp; Prim Hesabı</h2>
+            <h2>Personel Performansı &amp; Kazanç Hesabı</h2>
             <span class="card-hint">Tamamlanan işlemler üzerinden</span>
           </div>
           <button type="button" id="openStaffFromCardBtn" class="btn-mini">+ Personel Yönet</button>
@@ -244,12 +244,12 @@
       <div class="modal-backdrop" id="commissionModalBackdrop"></div>
       <div class="modal-sheet">
         <div class="modal-head">
-          <h3 id="commissionModalTitle">Prim Oranını Düzenle</h3>
+          <h3 id="commissionModalTitle">Kazanç Oranını Düzenle</h3>
           <button type="button" id="commissionModalClose" class="icon-close" aria-label="Kapat">&times;</button>
         </div>
         <div id="commissionModalMeta" class="modal-meta"></div>
         <form id="commissionForm" class="stack-form">
-          <label class="field-label" for="commissionRateInput">Prim / Hakediş Yüzdesi (%)</label>
+          <label class="field-label" for="commissionRateInput">Kazanç (%)</label>
           <input id="commissionRateInput" type="number" min="0" max="100" step="0.5" class="field-input" required />
           <div id="commissionModalError" class="alert-error hidden"></div>
           <div class="modal-actions">
@@ -338,7 +338,7 @@
                 <input id="newStaffTitleInput" type="text" maxlength="60" class="field-input sm" placeholder="Örn: Bay Kuaförü" />
               </label>
               <label class="manage-field">
-                <span class="field-label">Prim Oranı (%)</span>
+                <span class="field-label">Kazanç (%)</span>
                 <input id="newStaffCommissionInput" type="number" min="0" max="100" step="0.5" value="40" class="field-input sm" required />
               </label>
               <label class="manage-field">
@@ -371,6 +371,10 @@
         <div class="manage-scroll-body">
           <form id="addGalleryForm" class="manage-form-card stack-form">
             <div class="manage-form-title">Galeriye Resim veya Video Ekle</div>
+            <div class="upload-type-tabs" id="galleryUploadTypeTabs" role="tablist" aria-label="Medya Türü Seçimi">
+              <button type="button" class="upload-type-btn active" data-upload-type="image" role="tab" aria-selected="true">📷 Fotoğraf Yükle</button>
+              <button type="button" class="upload-type-btn" data-upload-type="video" role="tab" aria-selected="false">🎬 Video Yükle</button>
+            </div>
             <div class="manage-grid-2">
               <label class="manage-field">
                 <span class="field-label">Bölüm</span>
@@ -386,9 +390,16 @@
                 </select>
               </label>
             </div>
+            <div id="galleryCriteriaBox" class="criteria-box">
+              <div class="criteria-head">
+                <span id="galleryCriteriaTitle">Fotoğraf Yükleme Kriterleri</span>
+                <span id="galleryCriteriaStatusBadge" class="criteria-badge neutral">Kriterlere uygun dosya seçin</span>
+              </div>
+              <ul id="galleryCriteriaList" class="criteria-list"></ul>
+            </div>
             <label class="manage-field">
-              <span class="field-label">Resim veya Video Dosyası</span>
-              <input id="newGalleryFileInput" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="field-input sm file-input-field" required />
+              <span id="newGalleryFileLabel" class="field-label">Fotoğraf Dosyası Seç</span>
+              <input id="newGalleryFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="field-input sm file-input-field" required />
             </label>
             <div id="newGalleryPreviewWrap" class="gallery-upload-preview hidden">
               <img id="newGalleryPreviewImg" class="hidden" src="" alt="Önizleme" />
@@ -399,9 +410,8 @@
               <span class="field-label">Başlık</span>
               <input id="newGalleryTitleInput" type="text" maxlength="80" class="field-input sm" placeholder="Örn: Modern Fade &amp; Kesim" />
             </label>
-            <div class="modal-note">Fotoğraflar otomatik optimize edilir; MP4, WebM veya MOV videolar en fazla 40 MB olarak yüklenebilir.</div>
             <div id="galleryModalError" class="alert-error hidden"></div>
-            <button type="submit" id="addGallerySaveBtn" class="btn-primary sm">Galeriye Ekle</button>
+            <button type="submit" id="addGallerySaveBtn" class="btn-primary sm" disabled>Galeriye Ekle</button>
           </form>
 
           <div class="manage-section-title">Galeri Öğeleri (<span id="galleryManageCount">0</span>)</div>
@@ -416,6 +426,6 @@
     </div>
   </div>
 
-  <script src="/panel.js?v=20261212a"></script>
+  <script src="/panel.js?v=20261212b"></script>
 </body>
 </html>
