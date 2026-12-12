@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css?v=20261211a" />
+  <link rel="stylesheet" href="/panel.css?v=20261212a" />
 </head>
 <body>
   <div class="panel-shell">
@@ -97,6 +97,8 @@
             <span class="status-toggle-label">Açık</span>
           </button>
           <button type="button" id="openPricesBtn" class="btn-ghost hidden">Hizmetler</button>
+          <button type="button" id="openStaffBtn" class="btn-ghost hidden">Personel</button>
+          <button type="button" id="openGalleryBtn" class="btn-ghost hidden">Galeri</button>
           <a href="/frutti" class="btn-ghost" title="Müşteri Randevu Sayfası">Randevu</a>
           <button type="button" id="viewModeBtn" class="btn-ghost view-mode-btn" aria-pressed="false" title="Mobil görünüme geç">
             <svg class="view-mode-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
@@ -156,9 +158,12 @@
 
       <!-- Staff Performance & Commission (Admin Only) -->
       <div id="staffSummaryCard" class="panel-card hidden">
-        <div class="card-head">
-          <h2>Personel Performansı &amp; Prim Hesabı</h2>
-          <span class="card-hint">Tamamlanan işlemler üzerinden</span>
+        <div class="card-head wrap">
+          <div>
+            <h2>Personel Performansı &amp; Prim Hesabı</h2>
+            <span class="card-hint">Tamamlanan işlemler üzerinden</span>
+          </div>
+          <button type="button" id="openStaffFromCardBtn" class="btn-mini">+ Personel Yönet</button>
         </div>
         <div id="staffSummaryList" class="staff-summary-list"></div>
       </div>
@@ -266,7 +271,7 @@
         <div class="modal-note prices-modal-hint">Fiyat, süre ve aktiflik ayarları web randevu ile yeni işlemlerde hemen geçerli olur.</div>
         <div class="status-tabs" id="priceCategoryTabs">
           <button type="button" class="status-tab active" data-cat="all">Tümü</button>
-          <button type="button" class="status-tab" data-cat="erkek">Erkek Kuaförü</button>
+          <button type="button" class="status-tab" data-cat="erkek">Bay Kuaförü</button>
           <button type="button" class="status-tab" data-cat="bayan">Bayan Kuaförü</button>
         </div>
         <div id="servicePricesList" class="service-prices-grid prices-modal-list"></div>
@@ -300,8 +305,117 @@
         </form>
       </div>
     </div>
+    <!-- ==================== STAFF MANAGEMENT MODAL ==================== -->
+    <div id="staffManageModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="staffManageModalTitle">
+      <div class="modal-backdrop" id="staffManageModalBackdrop"></div>
+      <div class="modal-sheet modal-sheet-lg">
+        <div class="modal-head">
+          <h3 id="staffManageModalTitle">Personel Yönetimi</h3>
+          <button type="button" id="staffManageModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div class="manage-scroll-body">
+          <form id="addStaffForm" class="manage-form-card stack-form">
+            <div class="manage-form-title">Yeni Personel Ekle</div>
+            <div class="manage-grid-2">
+              <label class="manage-field">
+                <span class="field-label">Ad Soyad</span>
+                <input id="newStaffNameInput" type="text" maxlength="60" class="field-input sm" placeholder="Örn: Ahmet Yılmaz" required />
+              </label>
+              <label class="manage-field">
+                <span class="field-label">WhatsApp Telefonu</span>
+                <input id="newStaffPhoneInput" type="tel" inputmode="tel" class="field-input sm" placeholder="05XX XXX XX XX" required />
+              </label>
+              <label class="manage-field">
+                <span class="field-label">Bölüm</span>
+                <select id="newStaffCategorySelect" class="field-input sm">
+                  <option value="erkek">Bay Kuaförü</option>
+                  <option value="bayan">Bayan Kuaförü</option>
+                  <option value="ikisi">Bay &amp; Bayan Kuaförü</option>
+                </select>
+              </label>
+              <label class="manage-field">
+                <span class="field-label">Unvan (İsteğe bağlı)</span>
+                <input id="newStaffTitleInput" type="text" maxlength="60" class="field-input sm" placeholder="Örn: Bay Kuaförü" />
+              </label>
+              <label class="manage-field">
+                <span class="field-label">Prim Oranı (%)</span>
+                <input id="newStaffCommissionInput" type="number" min="0" max="100" step="0.5" value="40" class="field-input sm" required />
+              </label>
+              <label class="manage-field">
+                <span class="field-label">Panel Yetkisi</span>
+                <select id="newStaffRoleSelect" class="field-input sm">
+                  <option value="calisan">Kuaför (Çalışan)</option>
+                  <option value="yonetici">Yönetici</option>
+                </select>
+              </label>
+            </div>
+            <div class="modal-note">Eklenen personel anında web randevuda, WhatsApp botunda (/kayıt, /izinliyim) ve panel girişinde aktif olur.</div>
+            <div id="staffModalError" class="alert-error hidden"></div>
+            <button type="submit" id="addStaffSaveBtn" class="btn-primary sm">+ Personel Ekle</button>
+          </form>
+
+          <div class="manage-section-title">Kayıtlı Personeller (<span id="staffManageCount">0</span>)</div>
+          <div id="staffManageList" class="manage-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GALLERY MANAGEMENT MODAL ==================== -->
+    <div id="galleryManageModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="galleryManageModalTitle">
+      <div class="modal-backdrop" id="galleryManageModalBackdrop"></div>
+      <div class="modal-sheet modal-sheet-lg">
+        <div class="modal-head">
+          <h3 id="galleryManageModalTitle">Galeri Yönetimi</h3>
+          <button type="button" id="galleryManageModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div class="manage-scroll-body">
+          <form id="addGalleryForm" class="manage-form-card stack-form">
+            <div class="manage-form-title">Galeriye Resim veya Video Ekle</div>
+            <div class="manage-grid-2">
+              <label class="manage-field">
+                <span class="field-label">Bölüm</span>
+                <select id="newGalleryCategorySelect" class="field-input sm">
+                  <option value="erkek">Bay Kuaförü</option>
+                  <option value="bayan">Bayan Kuaförü</option>
+                </select>
+              </label>
+              <label class="manage-field">
+                <span class="field-label">İlgili Hizmet (İsteğe bağlı)</span>
+                <select id="newGalleryServiceSelect" class="field-input sm">
+                  <option value="">Hizmet seçin (isteğe bağlı)</option>
+                </select>
+              </label>
+            </div>
+            <label class="manage-field">
+              <span class="field-label">Resim veya Video Dosyası</span>
+              <input id="newGalleryFileInput" type="file" accept="image/*,video/mp4,video/webm,video/quicktime" class="field-input sm file-input-field" required />
+            </label>
+            <div id="newGalleryPreviewWrap" class="gallery-upload-preview hidden">
+              <img id="newGalleryPreviewImg" class="hidden" src="" alt="Önizleme" />
+              <video id="newGalleryPreviewVideo" class="hidden" controls muted playsinline preload="metadata"></video>
+              <div id="newGalleryFileMeta" class="modal-note"></div>
+            </div>
+            <label class="manage-field">
+              <span class="field-label">Başlık</span>
+              <input id="newGalleryTitleInput" type="text" maxlength="80" class="field-input sm" placeholder="Örn: Modern Fade &amp; Kesim" />
+            </label>
+            <div class="modal-note">Fotoğraflar otomatik optimize edilir; MP4, WebM veya MOV videolar en fazla 40 MB olarak yüklenebilir.</div>
+            <div id="galleryModalError" class="alert-error hidden"></div>
+            <button type="submit" id="addGallerySaveBtn" class="btn-primary sm">Galeriye Ekle</button>
+          </form>
+
+          <div class="manage-section-title">Galeri Öğeleri (<span id="galleryManageCount">0</span>)</div>
+          <div class="status-tabs" id="galleryManageTabs">
+            <button type="button" class="status-tab active" data-cat="all">Tümü</button>
+            <button type="button" class="status-tab" data-cat="erkek">Bay Kuaförü</button>
+            <button type="button" class="status-tab" data-cat="bayan">Bayan Kuaförü</button>
+          </div>
+          <div id="galleryManageList" class="gallery-manage-grid"></div>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <script src="/panel.js?v=20261211a"></script>
+  <script src="/panel.js?v=20261212a"></script>
 </body>
 </html>

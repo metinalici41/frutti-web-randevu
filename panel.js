@@ -5,6 +5,8 @@
   const ISLETME_ID = 'frutti_kuafor';
   const TOKEN_KEY = 'frutti_panel_token';
   const VIEW_MODE_KEY = 'frutti_panel_view_mode';
+  const URL_PARAMS = new URLSearchParams(window.location.search);
+  const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1';
 
   const state = {
     token: localStorage.getItem(TOKEN_KEY) || '',
@@ -20,6 +22,8 @@
     editingCommissionStaff: null,
     priceCategoryFilter: 'all',
     editingService: null,
+    galleryCategoryFilter: 'all',
+    selectedGalleryFile: null,
     statusSaving: false,
   };
 
@@ -46,6 +50,9 @@
     logoutBtn: document.getElementById('logoutBtn'),
     salonStatusBtn: document.getElementById('salonStatusBtn'),
     openPricesBtn: document.getElementById('openPricesBtn'),
+    openStaffBtn: document.getElementById('openStaffBtn'),
+    openGalleryBtn: document.getElementById('openGalleryBtn'),
+    openStaffFromCardBtn: document.getElementById('openStaffFromCardBtn'),
 
     presetRow: document.getElementById('presetRow'),
     startDateInput: document.getElementById('startDateInput'),
@@ -113,6 +120,39 @@
     priceModalError: document.getElementById('priceModalError'),
     priceCancelBtn: document.getElementById('priceCancelBtn'),
     priceSaveBtn: document.getElementById('priceSaveBtn'),
+
+    staffManageModal: document.getElementById('staffManageModal'),
+    staffManageModalBackdrop: document.getElementById('staffManageModalBackdrop'),
+    staffManageModalClose: document.getElementById('staffManageModalClose'),
+    addStaffForm: document.getElementById('addStaffForm'),
+    newStaffNameInput: document.getElementById('newStaffNameInput'),
+    newStaffPhoneInput: document.getElementById('newStaffPhoneInput'),
+    newStaffCategorySelect: document.getElementById('newStaffCategorySelect'),
+    newStaffTitleInput: document.getElementById('newStaffTitleInput'),
+    newStaffCommissionInput: document.getElementById('newStaffCommissionInput'),
+    newStaffRoleSelect: document.getElementById('newStaffRoleSelect'),
+    staffModalError: document.getElementById('staffModalError'),
+    addStaffSaveBtn: document.getElementById('addStaffSaveBtn'),
+    staffManageCount: document.getElementById('staffManageCount'),
+    staffManageList: document.getElementById('staffManageList'),
+
+    galleryManageModal: document.getElementById('galleryManageModal'),
+    galleryManageModalBackdrop: document.getElementById('galleryManageModalBackdrop'),
+    galleryManageModalClose: document.getElementById('galleryManageModalClose'),
+    addGalleryForm: document.getElementById('addGalleryForm'),
+    newGalleryCategorySelect: document.getElementById('newGalleryCategorySelect'),
+    newGalleryServiceSelect: document.getElementById('newGalleryServiceSelect'),
+    newGalleryFileInput: document.getElementById('newGalleryFileInput'),
+    newGalleryPreviewWrap: document.getElementById('newGalleryPreviewWrap'),
+    newGalleryPreviewImg: document.getElementById('newGalleryPreviewImg'),
+    newGalleryPreviewVideo: document.getElementById('newGalleryPreviewVideo'),
+    newGalleryFileMeta: document.getElementById('newGalleryFileMeta'),
+    newGalleryTitleInput: document.getElementById('newGalleryTitleInput'),
+    galleryModalError: document.getElementById('galleryModalError'),
+    addGallerySaveBtn: document.getElementById('addGallerySaveBtn'),
+    galleryManageCount: document.getElementById('galleryManageCount'),
+    galleryManageTabs: document.getElementById('galleryManageTabs'),
+    galleryManageList: document.getElementById('galleryManageList'),
   };
 
   function applyViewMode(mode, { persist = false } = {}) {
@@ -133,6 +173,127 @@
     if (persist) {
       localStorage.setItem(VIEW_MODE_KEY, isMobile ? 'mobile' : 'desktop');
     }
+  }
+
+  function buildDemoPanelData() {
+    const now = getIstanbulDateParts();
+    const todayIso = isoFromYMD(now.year, now.month, now.day);
+    return {
+      ok: true,
+      kullanici: {
+        calisan_id: 'metin_001',
+        calisan_adi: 'Metin',
+        unvan: 'Bay Kuaförü',
+        isletme_adi: 'Frutti Kuaför',
+        yetki: 'yonetici',
+        komisyon_orani: 40,
+      },
+      isletme_durum: {
+        su_an_acik: true,
+        otomatik_acik: true,
+        durum_override: null,
+      },
+      personeller: [
+        { calisan_id: 'metin_001', calisan_adi: 'Metin', kategori: 'erkek', unvan: 'Bay Kuaförü', telefon: '905397851188', yetki: 'yonetici', komisyon_orani: 40 },
+        { calisan_id: 'kerem_001', calisan_adi: 'Kerem', kategori: 'erkek', unvan: 'Bay Kuaförü', telefon: '905320001122', yetki: 'calisan', komisyon_orani: 40 },
+        { calisan_id: 'elif_001', calisan_adi: 'Elif', kategori: 'bayan', unvan: 'Bayan Kuaförü', telefon: '905315464120', yetki: 'calisan', komisyon_orani: 40 },
+        { calisan_id: 'selin_001', calisan_adi: 'Selin', kategori: 'bayan', unvan: 'Bayan Kuaförü', telefon: '905330002233', yetki: 'calisan', komisyon_orani: 40 },
+      ],
+      galeri: [
+        { oge_id: 'gal_def_e1', kategori: 'erkek', medya_tipi: 'image', baslik: 'Modern Fade & Kesim', alt_baslik: 'Saç Kesimi · 45 dk', hizmet_id: 'sac_tirasi', medya_url: '/gallery/erkek-1.jpg', kapak_url: null },
+        { oge_id: 'gal_def_e2', kategori: 'erkek', medya_tipi: 'image', baslik: 'Sakal Tasarımı', alt_baslik: 'Saç / Sakal Kesimi · 60 dk', hizmet_id: 'sac_sakal', medya_url: '/gallery/erkek-2.jpg', kapak_url: null },
+        { oge_id: 'gal_def_b1', kategori: 'bayan', medya_tipi: 'image', baslik: 'Katlı Kesim & Fön', alt_baslik: 'Saç Kesimi / Yıkama · 45 dk', hizmet_id: 'bayan_sac_kesim', medya_url: '/gallery/bayan-1.jpg', kapak_url: null },
+        { oge_id: 'gal_def_b2', kategori: 'bayan', medya_tipi: 'image', baslik: 'Ombre & Balyaj', alt_baslik: 'Ombre / Balyaj · 180 dk', hizmet_id: 'bayan_ombre_balyaj', medya_url: '/gallery/bayan-2.jpg', kapak_url: null },
+      ],
+      ozet: {
+        gerceklesen_ciro: 14850,
+        tamamlanan_adet: 20,
+        bekleyen_ciro: 3150,
+        bekleyen_adet: 4,
+        toplam_komisyon: 5940,
+        salon_net: 8910,
+        iptal_adet: 1,
+        gelmedi_adet: 0,
+        toplam_randevu: 24,
+      },
+      personel_ozeti: [
+        { calisan_id: 'metin_001', calisan_adi: 'Metin (Bay)', tamamlanan_adet: 7, komisyon_orani: 40, ciro: 4850, komisyon_tl: 1940, salon_net_tl: 2910 },
+        { calisan_id: 'kerem_001', calisan_adi: 'Kerem (Bay)', tamamlanan_adet: 5, komisyon_orani: 40, ciro: 3800, komisyon_tl: 1520, salon_net_tl: 2280 },
+        { calisan_id: 'elif_001', calisan_adi: 'Elif (Bayan)', tamamlanan_adet: 5, komisyon_orani: 40, ciro: 3700, komisyon_tl: 1480, salon_net_tl: 2220 },
+        { calisan_id: 'selin_001', calisan_adi: 'Selin (Bayan)', tamamlanan_adet: 3, komisyon_orani: 40, ciro: 2500, komisyon_tl: 1000, salon_net_tl: 1500 },
+      ],
+      hizmet_dagilimi: [
+        { hizmet_adi: 'Saç / Sakal Kesimi', adet: 8, ciro: 5600 },
+        { hizmet_adi: 'Ombre / Balyaj', adet: 1, ciro: 4500 },
+        { hizmet_adi: 'Keratin / Saç Bakımı', adet: 1, ciro: 2500 },
+        { hizmet_adi: 'Saç Kesimi', adet: 6, ciro: 2250 },
+      ],
+      hizmetler: [
+        { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Kesimi', sure_dakika: 45, fiyat_tl: 400, kategori: 'erkek', aktif: true },
+        { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç / Sakal Kesimi', sure_dakika: 60, fiyat_tl: 700, kategori: 'erkek', aktif: true },
+        { hizmet_id: 'vip_paketi', hizmet_adi: 'VIP Bakım Paketi', sure_dakika: 180, fiyat_tl: 3500, kategori: 'erkek', aktif: true },
+        { hizmet_id: 'bayan_sac_kesim', hizmet_adi: 'Saç Kesimi / Yıkama', sure_dakika: 45, fiyat_tl: 1000, kategori: 'bayan', aktif: true },
+        { hizmet_id: 'bayan_ombre_balyaj', hizmet_adi: 'Ombre / Balyaj', sure_dakika: 180, fiyat_tl: 10000, kategori: 'bayan', aktif: true },
+      ],
+      randevular: [
+        {
+          randevu_id: 'demo_101',
+          musteri_adi: 'Emre Yılmaz',
+          musteri_telefon: '05324851920',
+          hizmet_adi: 'Saç Kesimi + Yıkama / Fön',
+          calisan_id: 'metin_001',
+          calisan_adi: 'Metin',
+          tarih: todayIso,
+          baslangic_saat: '13:00',
+          bitis_saat: '14:15',
+          fiyat_tl: 650,
+          etkin_durum: 'planlandi',
+          odeme_notu: 'WhatsApp onaylı',
+        },
+        {
+          randevu_id: 'demo_102',
+          musteri_adi: 'Hakan Kaya',
+          musteri_telefon: '05351234567',
+          hizmet_adi: 'Saç / Sakal Kesimi',
+          calisan_id: 'metin_001',
+          calisan_adi: 'Metin',
+          tarih: todayIso,
+          baslangic_saat: '11:30',
+          bitis_saat: '12:30',
+          fiyat_tl: 700,
+          etkin_durum: 'tamamlandi',
+          odeme_notu: 'Kapı kaydı (/kayıt)',
+        },
+        {
+          randevu_id: 'demo_103',
+          musteri_adi: 'Zeynep Demir',
+          musteri_telefon: '05429876543',
+          hizmet_adi: 'Keratin / Saç Bakımı',
+          calisan_id: 'elif_001',
+          calisan_adi: 'Elif',
+          tarih: todayIso,
+          baslangic_saat: '10:00',
+          bitis_saat: '11:30',
+          fiyat_tl: 4000,
+          etkin_durum: 'tamamlandi',
+          odeme_notu: 'Kart ile ödendi',
+        },
+        {
+          randevu_id: 'demo_104',
+          musteri_adi: 'Burak Arslan',
+          musteri_telefon: '05387654321',
+          hizmet_adi: 'Saç / Sakal / Maske',
+          calisan_id: 'kerem_001',
+          calisan_adi: 'Kerem',
+          tarih: todayIso,
+          baslangic_saat: '15:30',
+          bitis_saat: '17:00',
+          fiyat_tl: 1000,
+          etkin_durum: 'planlandi',
+          odeme_notu: '',
+        },
+      ],
+    };
   }
 
   let toastTimer = null;
@@ -269,6 +430,8 @@
     clearOtpCooldown();
     closePriceModal();
     closePricesListModal();
+    closeStaffManageModal();
+    closeGalleryManageModal();
     closeEditModal();
     closeCommissionModal();
     state.token = '';
@@ -297,7 +460,9 @@
   }
 
   function categoryLabel(kat) {
-    return kat === 'bayan' ? 'Bayan Kuaförü' : 'Erkek Kuaförü';
+    if (kat === 'bayan') return 'Bayan Kuaförü';
+    if (kat === 'ikisi') return 'Bay & Bayan Kuaförü';
+    return 'Bay Kuaförü';
   }
 
   function getFilteredAppointments() {
@@ -325,7 +490,8 @@
 
     el.salonTitle.textContent = u.isletme_adi || 'Frutti Kuaför';
     el.roleBadge.textContent = isAdmin ? 'Yönetici' : 'Kuaför';
-    el.userSubtitle.textContent = `${u.calisan_adi || ''}${u.unvan ? ' · ' + u.unvan : ''}`;
+    const cleanUnvan = String(u.unvan || '').trim().replace(/^Erkek\s+Kuaförü$/i, 'Bay Kuaförü');
+    el.userSubtitle.textContent = `${u.calisan_adi || ''}${cleanUnvan ? ' · ' + cleanUnvan : ''}`;
 
     // Staff Filter (Admin only)
     if (isAdmin && Array.isArray(d.personeller) && d.personeller.length > 0) {
@@ -423,6 +589,8 @@
 
     renderSalonStatusButton();
     renderServicePrices();
+    renderStaffManageSection();
+    renderGalleryManageSection();
     renderAppointmentsList();
   }
 
@@ -543,6 +711,41 @@
 
   async function loadReport(options = {}) {
     const manual = Boolean(options && options.manual);
+    if (IS_DEMO_MODE) {
+      if (!state.demoBase) {
+        state.demoBase = buildDemoPanelData();
+      }
+      const base = state.demoBase;
+      if (state.selectedStaffId) {
+        const staffSummary = (base.personel_ozeti || []).find((p) => p.calisan_id === state.selectedStaffId);
+        const filteredAppts = (base.randevular || []).filter((r) => r.calisan_id === state.selectedStaffId);
+        state.data = {
+          ...base,
+          ozet: staffSummary
+            ? {
+                gerceklesen_ciro: staffSummary.ciro,
+                tamamlanan_adet: staffSummary.tamamlanan_adet,
+                bekleyen_ciro: filteredAppts.filter((r) => r.etkin_durum === 'planlandi').reduce((a, b) => a + Number(b.fiyat_tl || 0), 0),
+                bekleyen_adet: filteredAppts.filter((r) => r.etkin_durum === 'planlandi').length,
+                toplam_komisyon: staffSummary.komisyon_tl,
+                salon_net: staffSummary.salon_net_tl,
+                iptal_adet: 0,
+                gelmedi_adet: 0,
+                toplam_randevu: filteredAppts.length,
+              }
+            : base.ozet,
+          randevular: filteredAppts,
+        };
+      } else {
+        state.data = base;
+      }
+      switchToDashboard();
+      renderDashboard();
+      if (manual) {
+        showToast('Veriler güncellendi');
+      }
+      return;
+    }
     if (!state.token) {
       switchToLogin();
       return;
@@ -629,6 +832,17 @@
       : 'tamamlandi';
     el.editPriceInput.value = Number(appt.fiyat_tl ?? 0);
     el.editNoteInput.value = appt.odeme_notu || '';
+    if (IS_DEMO_MODE) {
+      Object.assign(state.editingAppt, {
+        etkin_durum: el.editStatusSelect.value,
+        fiyat_tl: Number(el.editPriceInput.value),
+        odeme_notu: el.editNoteInput.value.trim(),
+      });
+      closeEditModal();
+      showToast('Randevu güncellendi');
+      renderDashboard();
+      return;
+    }
     el.editModalError.classList.add('hidden');
     el.editModal.classList.remove('hidden');
   }
@@ -642,6 +856,19 @@
     state.editingCommissionStaff = { calisan_id: staffId, calisan_adi: staffName };
     el.commissionModalMeta.textContent = `${staffName} için tamamlanan işlemlerde uygulanacak prim yüzdesi`;
     el.commissionRateInput.value = Number(rate || 0);
+    if (IS_DEMO_MODE) {
+      const rateVal = Number(el.commissionRateInput.value);
+      const target = (state.data?.personel_ozeti || []).find((p) => p.calisan_id === state.editingCommissionStaff.calisan_id);
+      if (target) {
+        target.komisyon_orani = rateVal;
+        target.komisyon_tl = Math.round((target.ciro * rateVal) / 100);
+        target.salon_net_tl = target.ciro - target.komisyon_tl;
+      }
+      closeCommissionModal();
+      showToast('Prim oranı güncellendi');
+      renderDashboard();
+      return;
+    }
     el.commissionModalError.classList.add('hidden');
     el.commissionModal.classList.remove('hidden');
   }
@@ -681,6 +908,270 @@
   function closePriceModal() {
     state.editingService = null;
     el.priceModal.classList.add('hidden');
+  }
+
+  function formatDisplayPhone(raw) {
+    const digits = String(raw || '').replace(/\D/g, '');
+    let local = digits;
+    if (digits.startsWith('90') && digits.length === 12) local = '0' + digits.slice(2);
+    else if (digits.startsWith('5') && digits.length === 10) local = '0' + digits;
+    if (local.length === 11) {
+      return `${local.slice(0, 4)} ${local.slice(4, 7)} ${local.slice(7, 9)} ${local.slice(9, 11)}`;
+    }
+    return raw || '—';
+  }
+
+  function renderStaffManageSection() {
+    const isAdmin = state.data?.kullanici?.yetki === 'yonetici';
+    if (!el.openStaffBtn) return;
+    if (!isAdmin) {
+      el.openStaffBtn.classList.add('hidden');
+      closeStaffManageModal();
+      return;
+    }
+    el.openStaffBtn.classList.remove('hidden');
+
+    const staffList = Array.isArray(state.data?.personeller) ? state.data.personeller : [];
+    const currentUserId = state.data?.kullanici?.calisan_id || '';
+    if (el.staffManageCount) el.staffManageCount.textContent = String(staffList.length);
+    if (!el.staffManageList) return;
+
+    if (staffList.length === 0) {
+      el.staffManageList.innerHTML = '<div class="empty-state">Kayıtlı aktif personel bulunmuyor.</div>';
+      return;
+    }
+
+    el.staffManageList.innerHTML = staffList
+      .map((p) => {
+        const isSelf = p.calisan_id === currentUserId;
+        const roleLabel = p.yetki === 'yonetici' ? 'Yönetici' : 'Kuaför';
+        const unvanTxt = String(p.unvan || '').trim().replace(/^Erkek\s+Kuaförü$/i, 'Bay Kuaförü') || categoryLabel(p.kategori);
+        const telTxt = p.telefon ? ` · ${formatDisplayPhone(p.telefon)}` : '';
+        return `
+          <div class="staff-manage-item">
+            <div class="staff-manage-info">
+              <div class="staff-manage-name">
+                <span>${escapeHtml(p.calisan_adi)}</span>
+                <span class="staff-role-pill">${escapeHtml(roleLabel)}</span>
+              </div>
+              <div class="staff-manage-meta">${escapeHtml(unvanTxt)}${escapeHtml(telTxt)} · Prim %${Number(p.komisyon_orani || 0)}</div>
+            </div>
+            ${
+              isSelf
+                ? '<span class="card-hint">Aktif oturum</span>'
+                : `<button type="button" class="btn-mini danger delete-staff-btn" data-staff-id="${escapeHtml(p.calisan_id)}" data-staff-name="${escapeHtml(p.calisan_adi)}">Sil</button>`
+            }
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function openStaffManageModal() {
+    if (el.staffModalError) el.staffModalError.classList.add('hidden');
+    renderStaffManageSection();
+    if (el.staffManageModal) el.staffManageModal.classList.remove('hidden');
+  }
+
+  function closeStaffManageModal() {
+    if (el.staffManageModal) el.staffManageModal.classList.add('hidden');
+  }
+
+  function populateGalleryServiceOptions() {
+    if (!el.newGalleryServiceSelect) return;
+    const cat = el.newGalleryCategorySelect ? el.newGalleryCategorySelect.value : 'erkek';
+    const services = (Array.isArray(state.data?.hizmetler) ? state.data.hizmetler : [])
+      .filter((s) => s.aktif !== false && s.kategori === cat);
+    const prev = el.newGalleryServiceSelect.value;
+    el.newGalleryServiceSelect.innerHTML = [
+      '<option value="">Hizmet seçin (isteğe bağlı)</option>',
+      ...services.map((s) => `<option value="${escapeHtml(s.hizmet_id)}">${escapeHtml(s.hizmet_adi)} (${Number(s.sure_dakika || 0)} dk)</option>`),
+    ].join('');
+    if (services.some((s) => s.hizmet_id === prev)) {
+      el.newGalleryServiceSelect.value = prev;
+    }
+  }
+
+  let previewObjectUrl = null;
+  function clearGalleryPreview() {
+    if (previewObjectUrl) {
+      URL.revokeObjectURL(previewObjectUrl);
+      previewObjectUrl = null;
+    }
+    state.selectedGalleryFile = null;
+    if (el.newGalleryPreviewWrap) el.newGalleryPreviewWrap.classList.add('hidden');
+    if (el.newGalleryPreviewImg) {
+      el.newGalleryPreviewImg.classList.add('hidden');
+      el.newGalleryPreviewImg.removeAttribute('src');
+    }
+    if (el.newGalleryPreviewVideo) {
+      el.newGalleryPreviewVideo.pause();
+      el.newGalleryPreviewVideo.classList.add('hidden');
+      el.newGalleryPreviewVideo.removeAttribute('src');
+      el.newGalleryPreviewVideo.load();
+    }
+    if (el.newGalleryFileMeta) el.newGalleryFileMeta.textContent = '';
+  }
+
+  function renderGalleryManageSection() {
+    const isAdmin = state.data?.kullanici?.yetki === 'yonetici';
+    if (!el.openGalleryBtn) return;
+    if (!isAdmin) {
+      el.openGalleryBtn.classList.add('hidden');
+      closeGalleryManageModal();
+      return;
+    }
+    el.openGalleryBtn.classList.remove('hidden');
+    populateGalleryServiceOptions();
+
+    const allItems = Array.isArray(state.data?.galeri) ? state.data.galeri : [];
+    const filtered = state.galleryCategoryFilter === 'all'
+      ? allItems
+      : allItems.filter((g) => g.kategori === state.galleryCategoryFilter);
+
+    if (el.galleryManageCount) el.galleryManageCount.textContent = String(allItems.length);
+    if (!el.galleryManageList) return;
+
+    if (filtered.length === 0) {
+      el.galleryManageList.innerHTML = '<div class="empty-state" style="grid-column:1 / -1;">Bu bölümde henüz galeri öğesi bulunmuyor.</div>';
+      return;
+    }
+
+    el.galleryManageList.innerHTML = filtered
+      .map((g) => {
+        const isVideo = g.medya_tipi === 'video';
+        const thumbHtml = isVideo
+          ? (g.kapak_url
+              ? `<img src="${escapeHtml(g.kapak_url)}" alt="${escapeHtml(g.baslik)}" loading="lazy" />`
+              : `<video src="${escapeHtml(g.medya_url)}#t=0.1" muted playsinline preload="metadata"></video>`)
+          : `<img src="${escapeHtml(g.medya_url)}" alt="${escapeHtml(g.baslik)}" loading="lazy" />`;
+        return `
+          <div class="gallery-manage-card">
+            <div class="gallery-manage-thumb">
+              ${thumbHtml}
+              ${isVideo ? '<span class="gallery-media-badge">Video</span>' : ''}
+            </div>
+            <div class="gallery-manage-body">
+              <div class="gallery-manage-title">${escapeHtml(g.baslik)}</div>
+              <div class="gallery-manage-foot">
+                <span class="gallery-manage-cat">${escapeHtml(categoryLabel(g.kategori))}</span>
+                <button type="button" class="btn-mini danger delete-gallery-btn" data-oge-id="${escapeHtml(g.oge_id)}" data-oge-title="${escapeHtml(g.baslik)}">Sil</button>
+              </div>
+            </div>
+          </div>
+        `;
+      })
+      .join('');
+  }
+
+  function openGalleryManageModal() {
+    if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
+    renderGalleryManageSection();
+    if (el.galleryManageModal) el.galleryManageModal.classList.remove('hidden');
+  }
+
+  function closeGalleryManageModal() {
+    if (el.galleryManageModal) el.galleryManageModal.classList.add('hidden');
+  }
+
+  function uint8ArrayToBase64(bytes) {
+    const chunkSize = 0x8000;
+    const chunks = [];
+    for (let i = 0; i < bytes.length; i += chunkSize) {
+      chunks.push(String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize)));
+    }
+    return btoa(chunks.join(''));
+  }
+
+  async function compressImageToJpeg(file) {
+    const objUrl = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((resolve, reject) => {
+        const elImg = new Image();
+        elImg.onload = () => resolve(elImg);
+        elImg.onerror = () => reject(new Error('Görsel okunamadı.'));
+        elImg.src = objUrl;
+      });
+      const maxSide = 1280;
+      const w0 = img.naturalWidth || img.width || 1000;
+      const h0 = img.naturalHeight || img.height || 1000;
+      const ratio = Math.min(1, maxSide / Math.max(w0, h0));
+      const w = Math.max(1, Math.round(w0 * ratio));
+      const h = Math.max(1, Math.round(h0 * ratio));
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, w, h);
+      const blob = await new Promise((resolve, reject) => {
+        canvas.toBlob(
+          (b) => (b ? resolve(b) : reject(new Error('Görsel sıkıştırılamadı.'))),
+          'image/jpeg',
+          0.84,
+        );
+      });
+      const buf = new Uint8Array(await blob.arrayBuffer());
+      return { bytes: buf, mimeType: 'image/jpeg' };
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
+  }
+
+  async function extractVideoPosterBase64(file) {
+    const objUrl = URL.createObjectURL(file);
+    try {
+      return await new Promise((resolve) => {
+        const video = document.createElement('video');
+        video.muted = true;
+        video.playsInline = true;
+        video.preload = 'auto';
+        let settled = false;
+        const finish = (val) => {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          video.removeAttribute('src');
+          video.load();
+          resolve(val);
+        };
+        const timer = setTimeout(() => finish(''), 2500);
+        video.onloadedmetadata = () => {
+          const target = Number.isFinite(video.duration) && video.duration > 0 ? Math.min(0.4, video.duration * 0.25) : 0.1;
+          try {
+            video.currentTime = target;
+          } catch {
+            finish('');
+          }
+        };
+        video.onseeked = () => {
+          try {
+            const vw = video.videoWidth || 480;
+            const vh = video.videoHeight || 640;
+            const maxW = 480;
+            const scale = Math.min(1, maxW / Math.max(vw, vh));
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.max(1, Math.round(vw * scale));
+            canvas.height = Math.max(1, Math.round(vh * scale));
+            canvas.getContext('2d').drawImage(video, 0, 0, canvas.width, canvas.height);
+            canvas.toBlob(
+              async (b) => {
+                if (!b) return finish('');
+                const arr = new Uint8Array(await b.arrayBuffer());
+                finish(uint8ArrayToBase64(arr));
+              },
+              'image/jpeg',
+              0.72,
+            );
+          } catch {
+            finish('');
+          }
+        };
+        video.onerror = () => finish('');
+        video.src = objUrl;
+      });
+    } finally {
+      URL.revokeObjectURL(objUrl);
+    }
   }
 
   // ==================== EVENTS ====================
@@ -759,6 +1250,10 @@
     });
   }
   el.logoutBtn.addEventListener('click', () => {
+    if (IS_DEMO_MODE) {
+      showToast('Demo modunda çıkış devre dışı');
+      return;
+    }
     const currentToken = state.token;
     switchToLogin();
     showToast('Çıkış yapıldı');
@@ -826,6 +1321,17 @@
   el.editForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!state.editingAppt) return;
+    if (IS_DEMO_MODE) {
+      Object.assign(state.editingAppt, {
+        etkin_durum: el.editStatusSelect.value,
+        fiyat_tl: Number(el.editPriceInput.value),
+        odeme_notu: el.editNoteInput.value.trim(),
+      });
+      closeEditModal();
+      showToast('Randevu güncellendi');
+      renderDashboard();
+      return;
+    }
     el.editModalError.classList.add('hidden');
     el.editSaveBtn.disabled = true;
     try {
@@ -850,6 +1356,19 @@
   el.commissionForm.addEventListener('submit', async (e) => {
     e.preventDefault();
     if (!state.editingCommissionStaff) return;
+    if (IS_DEMO_MODE) {
+      const rateVal = Number(el.commissionRateInput.value);
+      const target = (state.data?.personel_ozeti || []).find((p) => p.calisan_id === state.editingCommissionStaff.calisan_id);
+      if (target) {
+        target.komisyon_orani = rateVal;
+        target.komisyon_tl = Math.round((target.ciro * rateVal) / 100);
+        target.salon_net_tl = target.ciro - target.komisyon_tl;
+      }
+      closeCommissionModal();
+      showToast('Prim oranı güncellendi');
+      renderDashboard();
+      return;
+    }
     el.commissionModalError.classList.add('hidden');
     el.commissionSaveBtn.disabled = true;
     try {
@@ -883,6 +1402,15 @@
       if (!isAdmin || !durum || state.statusSaving) return;
 
       const wantOpen = !Boolean(durum.su_an_acik);
+      if (IS_DEMO_MODE) {
+        durum.su_an_acik = wantOpen;
+        if (state.demoBase && state.demoBase.isletme_durum) {
+          state.demoBase.isletme_durum.su_an_acik = wantOpen;
+        }
+        renderSalonStatusButton();
+        showToast(wantOpen ? 'İşletme açıldı' : 'İşletme bugün için kapatıldı');
+        return;
+      }
       const targetDurum = wantOpen === Boolean(durum.otomatik_acik)
         ? 'otomatik'
         : (wantOpen ? 'acik' : 'kapali');
@@ -908,9 +1436,18 @@
   }
 
   el.openPricesBtn.addEventListener('click', openPricesListModal);
+  if (el.openStaffBtn) el.openStaffBtn.addEventListener('click', openStaffManageModal);
+  if (el.openStaffFromCardBtn) el.openStaffFromCardBtn.addEventListener('click', openStaffManageModal);
+  if (el.openGalleryBtn) el.openGalleryBtn.addEventListener('click', openGalleryManageModal);
 
   [el.pricesListModalBackdrop, el.pricesListModalClose].forEach((node) => {
     if (node) node.addEventListener('click', closePricesListModal);
+  });
+  [el.staffManageModalBackdrop, el.staffManageModalClose].forEach((node) => {
+    if (node) node.addEventListener('click', closeStaffManageModal);
+  });
+  [el.galleryManageModalBackdrop, el.galleryManageModalClose].forEach((node) => {
+    if (node) node.addEventListener('click', closeGalleryManageModal);
   });
 
   document.addEventListener('keydown', (e) => {
@@ -919,6 +1456,10 @@
       closePriceModal();
     } else if (!el.pricesListModal.classList.contains('hidden')) {
       closePricesListModal();
+    } else if (el.staffManageModal && !el.staffManageModal.classList.contains('hidden')) {
+      closeStaffManageModal();
+    } else if (el.galleryManageModal && !el.galleryManageModal.classList.contains('hidden')) {
+      closeGalleryManageModal();
     } else if (!el.editModal.classList.contains('hidden')) {
       closeEditModal();
     } else if (!el.commissionModal.classList.contains('hidden')) {
@@ -958,6 +1499,17 @@
       return;
     }
     const aktifVal = el.serviceActiveInput ? Boolean(el.serviceActiveInput.checked) : true;
+    if (IS_DEMO_MODE) {
+      Object.assign(state.editingService, {
+        fiyat_tl: Math.round(numVal),
+        sure_dakika: Math.round(sureVal),
+        aktif: aktifVal,
+      });
+      closePriceModal();
+      showToast('Hizmet güncellendi');
+      renderDashboard();
+      return;
+    }
     el.priceSaveBtn.disabled = true;
     try {
       await apiPost('panel-fiyat-guncelle', {
@@ -982,14 +1534,384 @@
     if (node) node.addEventListener('click', closePriceModal);
   });
 
+  if (el.addStaffForm) {
+    el.addStaffForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (el.staffModalError) el.staffModalError.classList.add('hidden');
+      const calisan_adi = (el.newStaffNameInput?.value || '').trim();
+      const telefon = (el.newStaffPhoneInput?.value || '').trim();
+      const kategori = el.newStaffCategorySelect?.value || 'erkek';
+      const unvan = (el.newStaffTitleInput?.value || '').trim();
+      const komisyon_orani = Number(el.newStaffCommissionInput?.value || 0);
+      const panel_yetki = el.newStaffRoleSelect?.value || 'calisan';
+
+      if (IS_DEMO_MODE) {
+        const newId = `demo_${Date.now().toString(36)}`;
+        const resolvedUnvan = unvan || categoryLabel(kategori);
+        state.demoBase.personeller.push({
+          calisan_id: newId,
+          calisan_adi,
+          kategori,
+          unvan: resolvedUnvan,
+          telefon,
+          yetki: panel_yetki,
+          komisyon_orani,
+        });
+        state.demoBase.personel_ozeti.push({
+          calisan_id: newId,
+          calisan_adi,
+          tamamlanan_adet: 0,
+          komisyon_orani,
+          ciro: 0,
+          komisyon_tl: 0,
+          salon_net_tl: 0,
+        });
+        el.addStaffForm.reset();
+        if (el.newStaffCommissionInput) el.newStaffCommissionInput.value = '40';
+        showToast('Yeni personel eklendi');
+        await loadReport();
+        return;
+      }
+
+      if (el.addStaffSaveBtn) {
+        el.addStaffSaveBtn.disabled = true;
+        el.addStaffSaveBtn.textContent = 'Ekleniyor...';
+      }
+      try {
+        await apiPost('panel-personel-ekle', {
+          token: state.token,
+          calisan_adi,
+          telefon,
+          kategori,
+          unvan,
+          komisyon_orani,
+          panel_yetki,
+        });
+        el.addStaffForm.reset();
+        if (el.newStaffCommissionInput) el.newStaffCommissionInput.value = '40';
+        showToast('Yeni personel eklendi');
+        await loadReport();
+      } catch (err) {
+        if (el.staffModalError) {
+          el.staffModalError.textContent = err.message || 'Personel eklenemedi.';
+          el.staffModalError.classList.remove('hidden');
+        }
+      } finally {
+        if (el.addStaffSaveBtn) {
+          el.addStaffSaveBtn.disabled = false;
+          el.addStaffSaveBtn.textContent = '+ Personel Ekle';
+        }
+      }
+    });
+  }
+
+  if (el.staffManageList) {
+    el.staffManageList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.delete-staff-btn');
+      if (!btn) return;
+      const staffId = btn.dataset.staffId;
+      const staffName = btn.dataset.staffName || 'Bu personeli';
+      if (!window.confirm(`${staffName} listeden silinsin mi?`)) return;
+
+      if (IS_DEMO_MODE) {
+        state.demoBase.personeller = state.demoBase.personeller.filter((p) => p.calisan_id !== staffId);
+        state.demoBase.personel_ozeti = state.demoBase.personel_ozeti.filter((p) => p.calisan_id !== staffId);
+        if (state.selectedStaffId === staffId) state.selectedStaffId = '';
+        showToast(`${staffName} silindi`);
+        await loadReport();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const res = await apiPost('panel-personel-sil', {
+          token: state.token,
+          calisan_id: staffId,
+        });
+        if (state.selectedStaffId === staffId) state.selectedStaffId = '';
+        showToast(res.message || 'Personel silindi');
+        await loadReport();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Sil';
+        if (el.staffModalError) {
+          el.staffModalError.textContent = err.message || 'Personel silinemedi.';
+          el.staffModalError.classList.remove('hidden');
+        } else {
+          showToast(err.message || 'Personel silinemedi.');
+        }
+      }
+    });
+  }
+
+  if (el.newGalleryCategorySelect) {
+    el.newGalleryCategorySelect.addEventListener('change', populateGalleryServiceOptions);
+  }
+
+  if (el.newGalleryFileInput) {
+    el.newGalleryFileInput.addEventListener('change', () => {
+      const file = el.newGalleryFileInput.files && el.newGalleryFileInput.files[0];
+      clearGalleryPreview();
+      if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
+      if (!file) return;
+
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+      const isImage = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
+      if (!isVideo && !isImage) {
+        el.newGalleryFileInput.value = '';
+        if (el.galleryModalError) {
+          el.galleryModalError.textContent = 'Yalnızca resim (JPG, PNG, WEBP) veya video (MP4, WEBM, MOV) seçebilirsiniz.';
+          el.galleryModalError.classList.remove('hidden');
+        }
+        return;
+      }
+      if (isVideo && file.size > 40 * 1024 * 1024) {
+        el.newGalleryFileInput.value = '';
+        if (el.galleryModalError) {
+          el.galleryModalError.textContent = 'Video boyutu en fazla 40 MB olabilir.';
+          el.galleryModalError.classList.remove('hidden');
+        }
+        return;
+      }
+
+      state.selectedGalleryFile = file;
+      previewObjectUrl = URL.createObjectURL(file);
+      if (el.newGalleryPreviewWrap) el.newGalleryPreviewWrap.classList.remove('hidden');
+      if (isVideo && el.newGalleryPreviewVideo) {
+        el.newGalleryPreviewVideo.src = previewObjectUrl;
+        el.newGalleryPreviewVideo.classList.remove('hidden');
+      } else if (el.newGalleryPreviewImg) {
+        el.newGalleryPreviewImg.src = previewObjectUrl;
+        el.newGalleryPreviewImg.classList.remove('hidden');
+      }
+      const mb = (file.size / (1024 * 1024)).toFixed(1);
+      if (el.newGalleryFileMeta) {
+        el.newGalleryFileMeta.textContent = `${isVideo ? 'Video' : 'Görsel'} · ${file.name} (${mb} MB)`;
+      }
+    });
+  }
+
+  if (el.galleryManageTabs) {
+    el.galleryManageTabs.addEventListener('click', (e) => {
+      const tab = e.target.closest('.status-tab');
+      if (!tab) return;
+      state.galleryCategoryFilter = tab.dataset.cat || 'all';
+      el.galleryManageTabs.querySelectorAll('.status-tab').forEach((t) => t.classList.toggle('active', t === tab));
+      renderGalleryManageSection();
+    });
+  }
+
+  if (el.addGalleryForm) {
+    el.addGalleryForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
+      const file = state.selectedGalleryFile || (el.newGalleryFileInput?.files && el.newGalleryFileInput.files[0]);
+      if (!file) {
+        if (el.galleryModalError) {
+          el.galleryModalError.textContent = 'Lütfen bir resim veya video dosyası seçin.';
+          el.galleryModalError.classList.remove('hidden');
+        }
+        return;
+      }
+
+      const kategori = el.newGalleryCategorySelect?.value || 'erkek';
+      const hizmet_id = el.newGalleryServiceSelect?.value || '';
+      const rawTitle = (el.newGalleryTitleInput?.value || '').trim();
+      const baslik = rawTitle || (kategori === 'bayan' ? 'Bayan Modeli' : 'Bay Modeli');
+      const svcObj = (state.data?.hizmetler || []).find((s) => s.hizmet_id === hizmet_id);
+      const alt_baslik = svcObj ? `${svcObj.hizmet_adi} · ${Number(svcObj.sure_dakika || 0)} dk` : '';
+      const isVideo = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
+
+      if (IS_DEMO_MODE) {
+        const previewUrl = URL.createObjectURL(file);
+        state.demoBase.galeri.unshift({
+          oge_id: `demo_gal_${Date.now().toString(36)}`,
+          kategori,
+          medya_tipi: isVideo ? 'video' : 'image',
+          baslik,
+          alt_baslik,
+          hizmet_id: hizmet_id || null,
+          medya_url: previewUrl,
+          kapak_url: null,
+        });
+        el.addGalleryForm.reset();
+        clearGalleryPreview();
+        showToast('Galeriye eklendi');
+        await loadReport();
+        return;
+      }
+
+      if (el.addGallerySaveBtn) {
+        el.addGallerySaveBtn.disabled = true;
+        el.addGallerySaveBtn.textContent = 'Hazırlanıyor...';
+      }
+
+      let createdPartialId = null;
+      try {
+        if (!isVideo) {
+          const { bytes, mimeType } = await compressImageToJpeg(file);
+          if (el.addGallerySaveBtn) el.addGallerySaveBtn.textContent = 'Yükleniyor...';
+          await apiPost('panel-galeri-ekle', {
+            token: state.token,
+            kategori,
+            medya_tipi: 'image',
+            baslik,
+            alt_baslik,
+            hizmet_id,
+            mime_type: mimeType,
+            parcali: false,
+            data_b64: uint8ArrayToBase64(bytes),
+            kapak_b64: '',
+          });
+        } else {
+          const rawMime = (file.type || 'video/mp4').toLowerCase().split(';')[0];
+          const mime_type = ['video/mp4', 'video/webm', 'video/quicktime'].includes(rawMime) ? rawMime : 'video/mp4';
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          const kapak_b64 = await extractVideoPosterBase64(file);
+          const singleLimit = 2 * 1024 * 1024;
+          if (bytes.length <= singleLimit) {
+            if (el.addGallerySaveBtn) el.addGallerySaveBtn.textContent = 'Yükleniyor...';
+            await apiPost('panel-galeri-ekle', {
+              token: state.token,
+              kategori,
+              medya_tipi: 'video',
+              baslik,
+              alt_baslik,
+              hizmet_id,
+              mime_type,
+              parcali: false,
+              data_b64: uint8ArrayToBase64(bytes),
+              kapak_b64,
+            });
+          } else {
+            const initRes = await apiPost('panel-galeri-ekle', {
+              token: state.token,
+              kategori,
+              medya_tipi: 'video',
+              baslik,
+              alt_baslik,
+              hizmet_id,
+              mime_type,
+              parcali: true,
+              data_b64: '',
+              kapak_b64,
+            });
+            createdPartialId = initRes.oge && initRes.oge.oge_id;
+            if (!createdPartialId) throw new Error('Video yükleme başlatılamadı.');
+
+            const chunkBytes = 2 * 1024 * 1024;
+            for (let offset = 0; offset < bytes.length; offset += chunkBytes) {
+              const end = Math.min(bytes.length, offset + chunkBytes);
+              const pct = Math.round((end / bytes.length) * 100);
+              if (el.addGallerySaveBtn) el.addGallerySaveBtn.textContent = `Yükleniyor %${pct}...`;
+              await apiPost('panel-galeri-parca', {
+                token: state.token,
+                oge_id: createdPartialId,
+                data_b64: uint8ArrayToBase64(bytes.subarray(offset, end)),
+                tamamlandi: end >= bytes.length,
+              });
+            }
+            createdPartialId = null;
+          }
+        }
+
+        el.addGalleryForm.reset();
+        clearGalleryPreview();
+        showToast(isVideo ? 'Video galeriye eklendi' : 'Fotoğraf galeriye eklendi');
+        await loadReport();
+      } catch (err) {
+        if (createdPartialId) {
+          apiPost('panel-galeri-sil', { token: state.token, oge_id: createdPartialId }).catch(() => {});
+        }
+        if (el.galleryModalError) {
+          el.galleryModalError.textContent = err.message || 'Galeri öğesi yüklenemedi.';
+          el.galleryModalError.classList.remove('hidden');
+        }
+      } finally {
+        if (el.addGallerySaveBtn) {
+          el.addGallerySaveBtn.disabled = false;
+          el.addGallerySaveBtn.textContent = 'Galeriye Ekle';
+        }
+      }
+    });
+  }
+
+  if (el.galleryManageList) {
+    el.galleryManageList.addEventListener('click', async (e) => {
+      const btn = e.target.closest('.delete-gallery-btn');
+      if (!btn) return;
+      const ogeId = btn.dataset.ogeId;
+      const ogeTitle = btn.dataset.ogeTitle || 'Bu öğeyi';
+      if (!window.confirm(`"${ogeTitle}" galeriden silinsin mi?`)) return;
+
+      if (IS_DEMO_MODE) {
+        state.demoBase.galeri = state.demoBase.galeri.filter((g) => g.oge_id !== ogeId);
+        showToast('Galeri öğesi silindi');
+        await loadReport();
+        return;
+      }
+
+      btn.disabled = true;
+      btn.textContent = '...';
+      try {
+        const res = await apiPost('panel-galeri-sil', {
+          token: state.token,
+          oge_id: ogeId,
+        });
+        showToast(res.message || 'Galeri öğesi silindi');
+        await loadReport();
+      } catch (err) {
+        btn.disabled = false;
+        btn.textContent = 'Sil';
+        if (el.galleryModalError) {
+          el.galleryModalError.textContent = err.message || 'Galeri öğesi silinemedi.';
+          el.galleryModalError.classList.remove('hidden');
+        } else {
+          showToast(err.message || 'Galeri öğesi silinemedi.');
+        }
+      }
+    });
+  }
+
+  window.FruttiPanel = {
+    reset() {
+      if (!IS_DEMO_MODE) return;
+      state.selectedStaffId = '';
+      state.statusFilter = 'all';
+      state.searchQuery = '';
+      state.demoBase = buildDemoPanelData();
+      state.data = state.demoBase;
+      if (el.apptSearchInput) el.apptSearchInput.value = '';
+      el.statusTabs.querySelectorAll('.status-tab').forEach((t) => {
+        t.classList.toggle('active', t.dataset.status === 'all');
+      });
+      closePriceModal();
+      closePricesListModal();
+      closeStaffManageModal();
+      closeGalleryManageModal();
+      closeEditModal();
+      closeCommissionModal();
+      applyPresetDates('today');
+      switchToDashboard();
+      renderDashboard();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+    },
+  };
+
   // ==================== INIT ====================
-  const urlView = (new URLSearchParams(window.location.search).get('view') || '').trim().toLowerCase();
+  const urlView = (URL_PARAMS.get('view') || '').trim().toLowerCase();
   const initialViewMode = urlView === 'mobile' || urlView === 'desktop'
     ? urlView
     : (localStorage.getItem(VIEW_MODE_KEY) || 'desktop');
   applyViewMode(initialViewMode, { persist: urlView === 'mobile' || urlView === 'desktop' });
-  applyPresetDates('month');
-  if (state.token) {
+  if (IS_DEMO_MODE) {
+    applyPresetDates('today');
     loadReport();
+  } else {
+    applyPresetDates('month');
+    if (state.token) {
+      loadReport();
+    }
   }
 })();

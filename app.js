@@ -9,7 +9,7 @@
   const PARAM_DURUM = (URL_PARAMS.get('durum') || '').trim().toLowerCase();
 
   const CATEGORY_META = {
-    erkek: { label: 'Erkek', heading: 'Erkek Kuaförü' },
+    erkek: { label: 'Bay', heading: 'Bay Kuaförü' },
     bayan: { label: 'Bayan', heading: 'Bayan Kuaförü' },
   };
 
@@ -138,25 +138,47 @@
       .join(' ');
   }
 
-  const DEFAULT_STAFF = [
-    { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Erkek Kuaförü', kisaltma: 'MT', kategori: 'erkek', aktif_izin: null, izinler: [] },
-    { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan', aktif_izin: null, izinler: [] },
-  ];
+  const DEFAULT_STAFF = IS_DEMO_MODE
+    ? [
+        { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Bay Kuaförü', kisaltma: 'MT', kategori: 'erkek', aktif_izin: null, izinler: [] },
+        { calisan_id: 'kerem_001', calisan_adi: 'Kerem', unvan: 'Bay Kuaförü', kisaltma: 'KR', kategori: 'erkek', aktif_izin: null, izinler: [] },
+        { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan', aktif_izin: null, izinler: [] },
+        { calisan_id: 'selin_001', calisan_adi: 'Selin', unvan: 'Bayan Kuaförü', kisaltma: 'SL', kategori: 'bayan', aktif_izin: null, izinler: [] },
+      ]
+    : [
+        { calisan_id: 'metin_001', calisan_adi: 'Metin', unvan: 'Bay Kuaförü', kisaltma: 'MT', kategori: 'erkek', aktif_izin: null, izinler: [] },
+        { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan', aktif_izin: null, izinler: [] },
+      ];
 
   const GALLERY_ITEMS = {
     erkek: [
-      { id: 'e1', img: '/gallery/erkek-1.jpg', title: 'Modern Fade & Kesim', subtitle: 'Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
-      { id: 'e2', img: '/gallery/erkek-2.jpg', title: 'Sakal Tasarımı', subtitle: 'Saç / Sakal Kesimi · 60 dk', serviceId: 'sac_sakal' },
-      { id: 'e3', img: '/gallery/erkek-3.jpg', title: 'Cilt & Buhar Maskesi', subtitle: 'Saç / Sakal / Maske · 90 dk', serviceId: 'sac_sakal_maske' },
-      { id: 'e4', img: '/gallery/erkek-4.jpg', title: 'Damat & VIP Bakım', subtitle: 'Damat Tıraşı · 120 dk', serviceId: 'damat_paketi' },
+      { id: 'gal_def_e1', img: '/gallery/erkek-1.jpg', title: 'Modern Fade & Kesim', subtitle: 'Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
+      { id: 'gal_def_e2', img: '/gallery/erkek-2.jpg', title: 'Sakal Tasarımı', subtitle: 'Saç / Sakal Kesimi · 60 dk', serviceId: 'sac_sakal' },
+      { id: 'gal_def_e3', img: '/gallery/erkek-3.jpg', title: 'Cilt & Buhar Maskesi', subtitle: 'Saç / Sakal / Maske · 90 dk', serviceId: 'sac_sakal_maske' },
+      { id: 'gal_def_e4', img: '/gallery/erkek-4.jpg', title: 'Damat & VIP Bakım', subtitle: 'Damat Tıraşı · 120 dk', serviceId: 'damat_paketi' },
     ],
     bayan: [
-      { id: 'b1', img: '/gallery/bayan-1.jpg', title: 'Katlı Kesim & Fön', subtitle: 'Saç Kesimi / Yıkama · 45 dk', serviceId: 'bayan_sac_kesim' },
-      { id: 'b2', img: '/gallery/bayan-2.jpg', title: 'Ombre & Balyaj', subtitle: 'Ombre / Balyaj · 180 dk', serviceId: 'bayan_ombre_balyaj' },
-      { id: 'b3', img: '/gallery/bayan-3.jpg', title: 'Keratin & Saç Bakımı', subtitle: 'Keratin / Saç Bakımı · 90 dk', serviceId: 'bayan_keratin_bakim' },
-      { id: 'b4', img: '/gallery/bayan-4.jpg', title: 'Gelin Saçı & Makyaj', subtitle: 'Gelin Saçı / Makyaj · 180 dk', serviceId: 'bayan_gelin_basi' },
+      { id: 'gal_def_b1', img: '/gallery/bayan-1.jpg', title: 'Katlı Kesim & Fön', subtitle: 'Saç Kesimi / Yıkama · 45 dk', serviceId: 'bayan_sac_kesim' },
+      { id: 'gal_def_b2', img: '/gallery/bayan-2.jpg', title: 'Ombre & Balyaj', subtitle: 'Ombre / Balyaj · 180 dk', serviceId: 'bayan_ombre_balyaj' },
+      { id: 'gal_def_b3', img: '/gallery/bayan-3.jpg', title: 'Keratin & Saç Bakımı', subtitle: 'Keratin / Saç Bakımı · 90 dk', serviceId: 'bayan_keratin_bakim' },
+      { id: 'gal_def_b4', img: '/gallery/bayan-4.jpg', title: 'Gelin Saçı & Makyaj', subtitle: 'Gelin Saçı / Makyaj · 180 dk', serviceId: 'bayan_gelin_basi' },
     ],
   };
+
+  function buildDefaultGalleryList() {
+    return ['erkek', 'bayan'].flatMap((kat) =>
+      (GALLERY_ITEMS[kat] || []).map((item) => ({
+        id: item.id,
+        kategori: kat,
+        mediaType: 'image',
+        medyaUrl: item.img,
+        kapakUrl: null,
+        title: item.title,
+        subtitle: item.subtitle,
+        serviceId: item.serviceId || null,
+      })),
+    );
+  }
 
   const MONTHS_SHORT = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
   const MONTHS_LONG = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
@@ -178,6 +200,7 @@
     selectedCategory: initialSelectedCategory,
     services: [...DEFAULT_SERVICES],
     staff: [...DEFAULT_STAFF],
+    gallery: buildDefaultGalleryList(),
     selectedServiceIds: [],
     selectedStaffId: DEFAULT_STAFF.find((c) => c.kategori === initialSelectedCategory || c.kategori === 'ikisi')?.calisan_id || null,
     selectedDateIso: null,
@@ -314,6 +337,7 @@
     lightboxBackdrop: document.getElementById('lightboxBackdrop'),
     lightboxCloseBtn: document.getElementById('lightboxCloseBtn'),
     lightboxImg: document.getElementById('lightboxImg'),
+    lightboxVideo: document.getElementById('lightboxVideo'),
     lightboxTitle: document.getElementById('lightboxTitle'),
     lightboxSub: document.getElementById('lightboxSub'),
     lightboxSelectServiceBtn: document.getElementById('lightboxSelectServiceBtn'),
@@ -540,21 +564,34 @@
         }));
       }
       if (Array.isArray(data.calisanlar) && data.calisanlar.length > 0) {
-        state.staff = data.calisanlar.map((c, idx) => {
+        state.staff = data.calisanlar.map((c) => {
           const kategori = normalizeCategory(c.kategori);
           const defaultRole = kategori === 'bayan'
             ? 'Bayan Kuaförü'
-            : 'Erkek Kuaförü';
+            : 'Bay Kuaförü';
+          const rawUnvan = String(c.unvan || '').trim().replace(/^Erkek\s+Kuaförü$/i, 'Bay Kuaförü');
           return {
             calisan_id: c.calisan_id,
             calisan_adi: c.calisan_adi,
-            unvan: c.unvan || defaultRole,
+            unvan: rawUnvan || defaultRole,
             kisaltma: c.calisan_adi.slice(0, 2).toLocaleUpperCase('tr-TR'),
             kategori,
             aktif_izin: c.aktif_izin || null,
             izinler: Array.isArray(c.izinler) ? c.izinler : [],
           };
         });
+      }
+      if (Array.isArray(data.galeri)) {
+        state.gallery = data.galeri.map((g) => ({
+          id: g.oge_id,
+          kategori: normalizeCategory(g.kategori),
+          mediaType: g.medya_tipi === 'video' ? 'video' : 'image',
+          medyaUrl: g.medya_url,
+          kapakUrl: g.kapak_url || null,
+          title: g.baslik || '',
+          subtitle: g.alt_baslik || '',
+          serviceId: g.hizmet_id || null,
+        }));
       }
       syncSelectionToCategory();
       renderSalonHeader();
@@ -584,7 +621,9 @@
     const closeMins = 19 * 60;
     const busyMap = {
       metin_001: ['10:00', '14:30', '16:00'],
+      kerem_001: ['11:00', '15:00'],
       elif_001: ['11:30', '15:00'],
+      selin_001: ['10:30', '14:00', '16:30'],
     };
     const busySet = new Set(busyMap[staffId] || ['11:00', '15:30']);
 
@@ -739,40 +778,91 @@
 
   let activeLightboxServiceId = null;
 
+  function getVisibleGalleryItems() {
+    const targetCat = state.selectedCategory === 'bayan' ? 'bayan' : 'erkek';
+    return (Array.isArray(state.gallery) ? state.gallery : []).filter((item) => item.kategori === targetCat);
+  }
+
   function renderGallery() {
     if (!el.galleryGrid) return;
     const isBayan = state.selectedCategory === 'bayan';
-    const items = GALLERY_ITEMS[isBayan ? 'bayan' : 'erkek'] || GALLERY_ITEMS.erkek;
+    const items = getVisibleGalleryItems();
     if (el.galleryHint) {
       el.galleryHint.textContent = isBayan
         ? 'Bayan kesim, renklendirme ve bakım modelleri'
-        : 'Erkek saç modelleri, sakal tasarımı ve bakım örnekleri';
+        : 'Bay saç modelleri, sakal tasarımı ve bakım örnekleri';
+    }
+    if (items.length === 0) {
+      el.galleryGrid.innerHTML = '<div class="time-empty" style="grid-column:1 / -1;">Bu bölüm için henüz galeri öğesi eklenmemiş.</div>';
+      return;
     }
     el.galleryGrid.innerHTML = items
-      .map(
-        (item) => `
+      .map((item) => {
+        const isVideo = item.mediaType === 'video';
+        const thumbHtml = isVideo
+          ? (item.kapakUrl
+              ? `<img src="${escapeHtml(item.kapakUrl)}" alt="${escapeHtml(item.title)}" loading="lazy" />`
+              : `<video class="gallery-tile-video" src="${escapeHtml(item.medyaUrl)}#t=0.1" muted playsinline preload="metadata"></video>`)
+          : `<img src="${escapeHtml(item.medyaUrl)}" alt="${escapeHtml(item.title)}" loading="lazy" />`;
+        const playBadge = isVideo
+          ? '<span class="gallery-play-badge" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><polygon points="6 4 20 12 6 20 6 4"/></svg></span>'
+          : '';
+        return `
         <button type="button" class="gallery-tile" data-gallery-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(item.title)}">
-          <img src="${escapeHtml(item.img)}" alt="${escapeHtml(item.title)}" loading="lazy" />
+          ${thumbHtml}
+          ${playBadge}
+          <div class="gallery-tile-scrim"></div>
+          <div class="gallery-tile-meta">
+            <span class="gallery-tile-title">${escapeHtml(item.title)}</span>
+            ${item.subtitle ? `<span class="gallery-tile-tag">${escapeHtml(item.subtitle)}</span>` : ''}
+          </div>
         </button>
-      `,
-      )
+      `;
+      })
       .join('');
   }
 
   function openGalleryLightbox(item) {
     if (!el.galleryLightbox || !item) return;
     activeLightboxServiceId = item.serviceId || null;
-    if (el.lightboxImg) {
-      el.lightboxImg.src = item.img;
-      el.lightboxImg.alt = item.title;
+    const isVideo = item.mediaType === 'video';
+    if (el.lightboxVideo) {
+      el.lightboxVideo.pause();
+      if (isVideo) {
+        el.lightboxVideo.src = item.medyaUrl;
+        el.lightboxVideo.classList.remove('hidden');
+      } else {
+        el.lightboxVideo.removeAttribute('src');
+        el.lightboxVideo.load();
+        el.lightboxVideo.classList.add('hidden');
+      }
     }
-    if (el.lightboxTitle) el.lightboxTitle.textContent = item.title;
-    if (el.lightboxSub) el.lightboxSub.textContent = item.subtitle;
+    if (el.lightboxImg) {
+      if (isVideo) {
+        el.lightboxImg.classList.add('hidden');
+        el.lightboxImg.removeAttribute('src');
+      } else {
+        el.lightboxImg.src = item.medyaUrl;
+        el.lightboxImg.alt = item.title;
+        el.lightboxImg.classList.remove('hidden');
+      }
+    }
+    if (el.lightboxTitle) el.lightboxTitle.textContent = item.title || '';
+    if (el.lightboxSub) el.lightboxSub.textContent = item.subtitle || '';
+    if (el.lightboxSelectServiceBtn) {
+      el.lightboxSelectServiceBtn.classList.toggle('hidden', !activeLightboxServiceId);
+    }
     el.galleryLightbox.classList.remove('hidden');
   }
 
   function closeGalleryLightbox() {
     if (!el.galleryLightbox) return;
+    if (el.lightboxVideo) {
+      el.lightboxVideo.pause();
+      el.lightboxVideo.removeAttribute('src');
+      el.lightboxVideo.load();
+      el.lightboxVideo.classList.add('hidden');
+    }
     el.galleryLightbox.classList.add('hidden');
     activeLightboxServiceId = null;
   }
@@ -831,7 +921,7 @@
           <div class="service-card ${selected ? 'selected' : ''} ${includedBy ? 'is-included' : ''} ${isVip ? 'is-vip' : ''}" data-service-id="${escapeHtml(s.hizmet_id)}" role="button" tabindex="0" aria-pressed="${selected}" ${includedBy ? 'aria-disabled="true"' : ''}>
             <div class="service-info">
               <div class="service-name">${escapeHtml(s.hizmet_adi)}</div>
-              ${isVip ? '<div class="service-sub-note">Tüm erkek bakım paketlerini kapsar</div>' : ''}
+              ${isVip ? '<div class="service-sub-note">Tüm bay bakım paketlerini kapsar</div>' : ''}
               <div class="service-meta-row">
                 <span class="service-duration">
                   <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
@@ -1172,8 +1262,7 @@
         const tile = e.target.closest('.gallery-tile');
         if (!tile) return;
         const id = tile.dataset.galleryId;
-        const items = GALLERY_ITEMS[state.selectedCategory === 'bayan' ? 'bayan' : 'erkek'] || [];
-        const item = items.find((x) => x.id === id);
+        const item = (state.gallery || []).find((x) => x.id === id);
         if (item) openGalleryLightbox(item);
       });
     }
