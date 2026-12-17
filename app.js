@@ -318,6 +318,7 @@
       4: document.getElementById('step-4'),
     },
     salonName: document.getElementById('salonName'),
+    heroWatermarkText: document.getElementById('heroWatermarkText'),
     salonStatusBadge: document.getElementById('salonStatusBadge'),
     salonAddressText: document.getElementById('salonAddressText'),
     categoryBadges: document.getElementById('categoryBadges'),
@@ -389,6 +390,7 @@
     receiptCustomer: document.getElementById('receiptCustomer'),
     receiptTotal: document.getElementById('receiptTotal'),
     waCancelLink: document.getElementById('waCancelLink'),
+    demoToPanelBtn: document.getElementById('demoToPanelBtn'),
     newBookingBtn: document.getElementById('newBookingBtn'),
   };
 
@@ -614,18 +616,41 @@
     }
   }
 
+  function timeToMins(hhmm) {
+    const parts = String(hhmm || '00:00').split(':');
+    return (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0);
+  }
+
   function buildDemoSlots(dateIso, staffId, durationMins) {
     const nowIst = getIstanbulNowParts();
     const isToday = dateIso === nowIst.dateIso;
     const nowTotalMins = nowIst.hour * 60 + nowIst.minute;
     const closeMins = 19 * 60;
-    const busyMap = {
-      metin_001: ['10:00', '14:30', '16:00'],
-      kerem_001: ['11:00', '15:00'],
-      elif_001: ['11:30', '15:00'],
-      selin_001: ['10:30', '14:00', '16:30'],
-    };
-    const busySet = new Set(busyMap[staffId] || ['11:00', '15:30']);
+    const demoSession = window.DemoSession ? window.DemoSession.getSession() : { isTimedDemo: false };
+    const busyRanges = [];
+
+    if (demoSession.isTimedDemo && window.DemoSession) {
+      const sandbox = window.DemoSession.loadSandbox();
+      const appts = sandbox && Array.isArray(sandbox.randevular) ? sandbox.randevular : [];
+      appts.forEach((a) => {
+        if (a.tarih !== dateIso || String(a.calisan_id) !== String(staffId)) return;
+        if (!['planlandi', 'basladi'].includes(a.etkin_durum)) return;
+        const startM = timeToMins(a.baslangic_saat);
+        const endM = a.bitis_saat ? timeToMins(a.bitis_saat) : startM + 30;
+        busyRanges.push([startM, endM]);
+      });
+    } else {
+      const busyMap = {
+        metin_001: ['10:00', '14:30', '16:00'],
+        kerem_001: ['11:00', '15:00'],
+        elif_001: ['11:30', '15:00'],
+        selin_001: ['10:30', '14:00', '16:30'],
+      };
+      (busyMap[staffId] || ['11:00', '15:30']).forEach((lbl) => {
+        const startM = timeToMins(lbl);
+        busyRanges.push([startM, startM + 30]);
+      });
+    }
 
     const slots = [];
     for (let mins = 9 * 60; mins + durationMins <= closeMins; mins += 30) {
@@ -633,12 +658,13 @@
       if (isToday && mins <= nowTotalMins + 15) continue;
       const endMins = mins + durationMins;
       const endLabel = formatMinutesToHHMM(endMins);
+      const overlaps = busyRanges.some(([bStart, bEnd]) => mins < bEnd && endMins > bStart);
       slots.push({
         saat: label,
         bitis_saat: endLabel,
         baslangic: `${dateIso}T${label}:00+03:00`,
         bitis: `${dateIso}T${endLabel}:00+03:00`,
-        uygun: !busySet.has(label),
+        uygun: !overlaps,
       });
     }
     return slots;
@@ -895,6 +921,13 @@
     el.salonName.textContent = state.salon.isletme_adi;
     el.salonAddressText.textContent = state.salon.adres;
     el.miniSalonTitle.textContent = state.salon.isletme_adi;
+    if (el.heroWatermarkText) {
+      const wm = String(state.salon.isletme_adi || 'FRUTTİ').trim().split(/\s+/)[0].slice(0, 12).toLocaleUpperCase('tr-TR');
+      el.heroWatermarkText.textContent = wm || 'DEMO';
+    }
+    if (window.DemoSession && window.DemoSession.getSession().isTimedDemo && state.salon.isletme_adi) {
+      document.title = `${state.salon.isletme_adi} • Canlı Randevu Demosu`;
+    }
     if (el.serviceSectionHeading) {
       el.serviceSectionHeading.textContent = meta.heading;
     }
@@ -1461,7 +1494,29 @@
     const dateLabel = `${dayObj.day} ${dayObj.monthLong} ${dayObj.year}`;
 
     if (!CONFIG.API_BASE_URL) {
-      const code = String(Math.floor(40000 + Math.random() * 59000));
+      const demoSession = window.DemoSession ? window.DemoSession.getSession() : { isTimedDemo: false };
+      let code = String(Math.floor(40000 + Math.random() * 59000));
+      if (demoSession.isTimedDemo && window.DemoSession) {
+        const created = window.DemoSession.addAppointment({
+          calisan_id: staff.calisan_id,
+          calisan_adi: staff.calisan_adi,
+          hizmet_id: summary.primaryId,
+          hizmet_adi: summary.combinedName,
+          tarih: state.selectedDateIso,
+          baslangic_saat: state.selectedSlot.saat,
+          bitis_saat: endHHMM,
+          fiyat_tl: summary.totalPrice,
+          musteri_adi: name,
+          musteri_telefon: phone90,
+        });
+        if (created && created.onay_kodu) code = created.onay_kodu;
+        if (el.demoToPanelBtn) {
+          el.demoToPanelBtn.href = window.DemoSession.getUrl('panel');
+          el.demoToPanelBtn.classList.remove('hidden');
+        }
+      } else if (el.demoToPanelBtn) {
+        el.demoToPanelBtn.classList.add('hidden');
+      }
       renderReceipt({
         code,
         staffName: staff.calisan_adi,
@@ -1564,24 +1619,104 @@
     goToStep(1);
   }
 
-  // ==================== INIT ====================
-  renderSalonHeader();
-  renderServices();
-  renderStaffPreview();
-  applyUrlPrefills();
-  bindEvents();
-  loadSalonInfoFromApiIfEnabled();
-  setInterval(renderSalonStatus, 60000);
+  function applySandboxToAppState() {
+    if (!window.DemoSession || !window.DemoSession.getSession().isTimedDemo) return;
+    const sandbox = window.DemoSession.loadSandbox();
+    if (!sandbox) return;
 
-  function refreshSalonOnReturn() {
-    if (document.hidden || !CONFIG.API_BASE_URL) return;
-    if (Date.now() - lastSalonSyncAt < 15000) return;
-    loadSalonInfoFromApiIfEnabled({ silent: true });
+    if (sandbox.kullanici && sandbox.kullanici.isletme_adi) {
+      state.salon.isletme_adi = sandbox.kullanici.isletme_adi;
+    }
+    if (sandbox.isletme_durum) {
+      if (sandbox.isletme_durum.adres) state.salon.adres = sandbox.isletme_durum.adres;
+      state.salon.durum_override = sandbox.isletme_durum.durum_override || (sandbox.isletme_durum.su_an_acik === false ? 'kapali' : (sandbox.isletme_durum.su_an_acik === true && sandbox.isletme_durum.otomatik_acik === false ? 'acik' : null));
+      if (sandbox.isletme_durum.acilis_saat) state.salon.acilis_saat = sandbox.isletme_durum.acilis_saat;
+      if (sandbox.isletme_durum.kapanis_saat) state.salon.kapanis_saat = sandbox.isletme_durum.kapanis_saat;
+    }
+    if (Array.isArray(sandbox.hizmetler) && sandbox.hizmetler.length) {
+      state.services = sandbox.hizmetler
+        .filter((s) => s.aktif !== false)
+        .map((s) => ({
+          hizmet_id: s.hizmet_id,
+          hizmet_adi: s.hizmet_adi,
+          sure_dakika: Number(s.sure_dakika || 30),
+          fiyat_tl: Number(s.fiyat_tl || 0),
+          kategori: normalizeCategory(s.kategori),
+        }));
+    }
+    if (Array.isArray(sandbox.personeller) && sandbox.personeller.length) {
+      state.staff = sandbox.personeller.map((p) => ({
+        calisan_id: p.calisan_id,
+        calisan_adi: p.calisan_adi,
+        unvan: p.unvan || (p.kategori === 'bayan' ? 'Bayan Kuaförü' : 'Bay Kuaförü'),
+        kisaltma: p.kisaltma || window.DemoSession.computeInitials(p.calisan_adi, 'ST'),
+        kategori: normalizeCategory(p.kategori),
+        aktif_izin: p.aktif_izin || null,
+        izinler: Array.isArray(p.izinler) ? p.izinler : [],
+      }));
+      syncSelectionToCategory();
+    }
+    if (Array.isArray(sandbox.galeri)) {
+      state.gallery = sandbox.galeri.map((g) => ({
+        id: g.oge_id,
+        kategori: normalizeCategory(g.kategori),
+        mediaType: g.medya_tipi === 'video' ? 'video' : 'image',
+        medyaUrl: g.medya_url,
+        kapakUrl: g.kapak_url || null,
+        title: g.baslik || '',
+        subtitle: g.alt_baslik || '',
+        serviceId: g.hizmet_id || null,
+      }));
+    }
   }
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) refreshSalonOnReturn();
-  });
-  window.addEventListener('focus', refreshSalonOnReturn);
+
+  // ==================== INIT ====================
+  (async function bootstrapApp() {
+    const demoSess = window.DemoSession
+      ? await window.DemoSession.init('frutti')
+      : { isTimedDemo: false, active: true };
+
+    if (demoSess.isTimedDemo) {
+      if (!demoSess.active) return;
+      applySandboxToAppState();
+      if (demoSess.fullName && !el.customerName.value.trim()) {
+        el.customerName.value = demoSess.fullName;
+      }
+      if (el.demoToPanelBtn && window.DemoSession) {
+        el.demoToPanelBtn.href = window.DemoSession.getUrl('panel');
+      }
+    }
+
+    renderSalonHeader();
+    renderServices();
+    renderStaffPreview();
+    applyUrlPrefills();
+    bindEvents();
+    loadSalonInfoFromApiIfEnabled();
+    setInterval(renderSalonStatus, 60000);
+
+    function refreshSalonOnReturn() {
+      if (document.hidden) return;
+      if (window.DemoSession && window.DemoSession.getSession().isTimedDemo) {
+        applySandboxToAppState();
+        renderSalonHeader();
+        renderServices();
+        renderStaffPreview();
+        if (state.step === 2) fetchSlotsForCurrentSelection();
+        return;
+      }
+      if (!CONFIG.API_BASE_URL) return;
+      if (Date.now() - lastSalonSyncAt < 15000) return;
+      loadSalonInfoFromApiIfEnabled({ silent: true });
+    }
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden) refreshSalonOnReturn();
+    });
+    window.addEventListener('focus', refreshSalonOnReturn);
+    window.addEventListener('storage', (ev) => {
+      if (ev.key && ev.key.startsWith('mr_demo_sandbox_')) refreshSalonOnReturn();
+    });
+  })();
 
   window.FruttiApp = {
     reset: resetFlow,

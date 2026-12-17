@@ -30,7 +30,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css?v=20261212a" />
+  <link rel="stylesheet" href="/styles.css?v=20261217a" />
 </head>
 <body>
   <div id="app" class="app-shell">
@@ -67,7 +67,7 @@
             <path d="M 58 74 L 20 14" />
             <circle cx="47" cy="44" r="2.5" fill="#E9D7B5" />
           </g>
-          <text x="24" y="138" fill="rgba(255,255,255,0.12)" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="44" letter-spacing="4">FRUTTİ</text>
+          <text id="heroWatermarkText" x="24" y="138" fill="rgba(255,255,255,0.12)" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="44" letter-spacing="4">FRUTTİ</text>
         </svg>
         <div class="hero-scrim"></div>
 
@@ -390,6 +390,7 @@
           </div>
         </div>
 
+        <a id="demoToPanelBtn" href="/panel?demo=1" class="demo-panel-cta hidden">Yönetici Paneline Geç →</a>
         <button type="button" id="newBookingBtn" class="ghost-reset-btn">Yeni Randevu Al</button>
       </div>
     </section>
@@ -431,6 +432,7 @@
     </div>
   </div>
 
-  <script src="/app.js?v=20261212a"></script>
+  <script src="/demo-session.js?v=20261217a"></script>
+  <script src="/app.js?v=20261217a"></script>
 </body>
 </html>

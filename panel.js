@@ -80,6 +80,8 @@
     loginError: document.getElementById('loginError'),
 
     salonTitle: document.getElementById('salonTitle'),
+    brandBadgeSm: document.getElementById('brandBadgeSm'),
+    backToBookingLink: document.getElementById('backToBookingLink'),
     roleBadge: document.getElementById('roleBadge'),
     userSubtitle: document.getElementById('userSubtitle'),
     refreshBtn: document.getElementById('refreshBtn'),
@@ -752,35 +754,58 @@
       .join('');
   }
 
+  function persistDemoBase() {
+    if (window.DemoSession && window.DemoSession.getSession().isTimedDemo && state.demoBase) {
+      state.demoBase = window.DemoSession.saveSandbox(state.demoBase);
+    }
+  }
+
   async function loadReport(options = {}) {
     const manual = Boolean(options && options.manual);
     if (IS_DEMO_MODE) {
-      if (!state.demoBase) {
-        state.demoBase = buildDemoPanelData();
-      }
-      const base = state.demoBase;
-      if (state.selectedStaffId) {
-        const staffSummary = (base.personel_ozeti || []).find((p) => p.calisan_id === state.selectedStaffId);
-        const filteredAppts = (base.randevular || []).filter((r) => r.calisan_id === state.selectedStaffId);
-        state.data = {
-          ...base,
-          ozet: staffSummary
-            ? {
-                gerceklesen_ciro: staffSummary.ciro,
-                tamamlanan_adet: staffSummary.tamamlanan_adet,
-                bekleyen_ciro: filteredAppts.filter((r) => r.etkin_durum === 'planlandi').reduce((a, b) => a + Number(b.fiyat_tl || 0), 0),
-                bekleyen_adet: filteredAppts.filter((r) => r.etkin_durum === 'planlandi').length,
-                toplam_komisyon: staffSummary.komisyon_tl,
-                salon_net: staffSummary.salon_net_tl,
-                iptal_adet: 0,
-                gelmedi_adet: 0,
-                toplam_randevu: filteredAppts.length,
-              }
-            : base.ozet,
-          randevular: filteredAppts,
-        };
+      const isTimed = Boolean(window.DemoSession && window.DemoSession.getSession().isTimedDemo);
+      if (isTimed && window.DemoSession) {
+        state.demoBase = window.DemoSession.loadSandbox();
+        state.data = window.DemoSession.recomputeSummaries(state.demoBase, {
+          fromDate: state.startDate,
+          toDate: state.endDate,
+          staffId: state.selectedStaffId,
+        });
+        const salonName = state.demoBase?.kullanici?.isletme_adi;
+        if (salonName) {
+          document.title = `${salonName} — Yönetici Paneli`;
+          if (el.brandBadgeSm) {
+            el.brandBadgeSm.textContent = window.DemoSession.computeInitials(salonName, 'DM');
+          }
+        }
       } else {
-        state.data = base;
+        if (!state.demoBase) {
+          state.demoBase = buildDemoPanelData();
+        }
+        const base = state.demoBase;
+        if (state.selectedStaffId) {
+          const staffSummary = (base.personel_ozeti || []).find((p) => p.calisan_id === state.selectedStaffId);
+          const filteredAppts = (base.randevular || []).filter((r) => r.calisan_id === state.selectedStaffId);
+          state.data = {
+            ...base,
+            ozet: staffSummary
+              ? {
+                  gerceklesen_ciro: staffSummary.ciro,
+                  tamamlanan_adet: staffSummary.tamamlanan_adet,
+                  bekleyen_ciro: filteredAppts.filter((r) => r.etkin_durum === 'planlandi').reduce((a, b) => a + Number(b.fiyat_tl || 0), 0),
+                  bekleyen_adet: filteredAppts.filter((r) => r.etkin_durum === 'planlandi').length,
+                  toplam_komisyon: staffSummary.komisyon_tl,
+                  salon_net: staffSummary.salon_net_tl,
+                  iptal_adet: 0,
+                  gelmedi_adet: 0,
+                  toplam_randevu: filteredAppts.length,
+                }
+              : base.ozet,
+            randevular: filteredAppts,
+          };
+        } else {
+          state.data = base;
+        }
       }
       switchToDashboard();
       renderDashboard();
@@ -875,17 +900,6 @@
       : 'tamamlandi';
     el.editPriceInput.value = Number(appt.fiyat_tl ?? 0);
     el.editNoteInput.value = appt.odeme_notu || '';
-    if (IS_DEMO_MODE) {
-      Object.assign(state.editingAppt, {
-        etkin_durum: el.editStatusSelect.value,
-        fiyat_tl: Number(el.editPriceInput.value),
-        odeme_notu: el.editNoteInput.value.trim(),
-      });
-      closeEditModal();
-      showToast('Randevu güncellendi');
-      renderDashboard();
-      return;
-    }
     el.editModalError.classList.add('hidden');
     el.editModal.classList.remove('hidden');
   }
@@ -899,19 +913,6 @@
     state.editingCommissionStaff = { calisan_id: staffId, calisan_adi: staffName };
     el.commissionModalMeta.textContent = `${staffName} için tamamlanan işlemlerde uygulanacak kazanç yüzdesi`;
     el.commissionRateInput.value = Number(rate || 0);
-    if (IS_DEMO_MODE) {
-      const rateVal = Number(el.commissionRateInput.value);
-      const target = (state.data?.personel_ozeti || []).find((p) => p.calisan_id === state.editingCommissionStaff.calisan_id);
-      if (target) {
-        target.komisyon_orani = rateVal;
-        target.komisyon_tl = Math.round((target.ciro * rateVal) / 100);
-        target.salon_net_tl = target.ciro - target.komisyon_tl;
-      }
-      closeCommissionModal();
-      showToast('Kazanç güncellendi');
-      renderDashboard();
-      return;
-    }
     el.commissionModalError.classList.add('hidden');
     el.commissionModal.classList.remove('hidden');
   }
@@ -1539,14 +1540,19 @@
     e.preventDefault();
     if (!state.editingAppt) return;
     if (IS_DEMO_MODE) {
-      Object.assign(state.editingAppt, {
+      const targetId = String(state.editingAppt.randevu_id);
+      const baseAppt = (state.demoBase?.randevular || []).find((r) => String(r.randevu_id) === targetId);
+      const patch = {
         etkin_durum: el.editStatusSelect.value,
         fiyat_tl: Number(el.editPriceInput.value),
         odeme_notu: el.editNoteInput.value.trim(),
-      });
+      };
+      if (baseAppt) Object.assign(baseAppt, patch);
+      Object.assign(state.editingAppt, patch);
+      persistDemoBase();
       closeEditModal();
       showToast('Randevu güncellendi');
-      renderDashboard();
+      await loadReport();
       return;
     }
     el.editModalError.classList.add('hidden');
@@ -1575,15 +1581,19 @@
     if (!state.editingCommissionStaff) return;
     if (IS_DEMO_MODE) {
       const rateVal = Number(el.commissionRateInput.value);
-      const target = (state.data?.personel_ozeti || []).find((p) => p.calisan_id === state.editingCommissionStaff.calisan_id);
+      const targetStaffId = state.editingCommissionStaff.calisan_id;
+      const stObj = (state.demoBase?.personeller || []).find((p) => p.calisan_id === targetStaffId);
+      if (stObj) stObj.komisyon_orani = rateVal;
+      const target = (state.demoBase?.personel_ozeti || []).find((p) => p.calisan_id === targetStaffId);
       if (target) {
         target.komisyon_orani = rateVal;
         target.komisyon_tl = Math.round((target.ciro * rateVal) / 100);
         target.salon_net_tl = target.ciro - target.komisyon_tl;
       }
+      persistDemoBase();
       closeCommissionModal();
       showToast('Kazanç güncellendi');
-      renderDashboard();
+      await loadReport();
       return;
     }
     el.commissionModalError.classList.add('hidden');
@@ -1620,10 +1630,14 @@
 
       const wantOpen = !Boolean(durum.su_an_acik);
       if (IS_DEMO_MODE) {
+        const nextOverride = wantOpen ? 'acik' : 'kapali';
         durum.su_an_acik = wantOpen;
+        durum.durum_override = nextOverride;
         if (state.demoBase && state.demoBase.isletme_durum) {
           state.demoBase.isletme_durum.su_an_acik = wantOpen;
+          state.demoBase.isletme_durum.durum_override = nextOverride;
         }
+        persistDemoBase();
         renderSalonStatusButton();
         showToast(wantOpen ? 'İşletme açıldı' : 'İşletme bugün için kapatıldı');
         return;
@@ -1717,14 +1731,18 @@
     }
     const aktifVal = el.serviceActiveInput ? Boolean(el.serviceActiveInput.checked) : true;
     if (IS_DEMO_MODE) {
-      Object.assign(state.editingService, {
+      const patch = {
         fiyat_tl: Math.round(numVal),
         sure_dakika: Math.round(sureVal),
         aktif: aktifVal,
-      });
+      };
+      const baseSvc = (state.demoBase?.hizmetler || []).find((h) => h.hizmet_id === state.editingService.hizmet_id);
+      if (baseSvc) Object.assign(baseSvc, patch);
+      Object.assign(state.editingService, patch);
+      persistDemoBase();
       closePriceModal();
       showToast('Hizmet güncellendi');
-      renderDashboard();
+      await loadReport();
       return;
     }
     el.priceSaveBtn.disabled = true;
@@ -1770,6 +1788,7 @@
           calisan_adi,
           kategori,
           unvan: resolvedUnvan,
+          kisaltma: window.DemoSession ? window.DemoSession.computeInitials(calisan_adi, 'ST') : calisan_adi.slice(0, 2).toUpperCase(),
           telefon,
           yetki: panel_yetki,
           komisyon_orani,
@@ -1783,6 +1802,7 @@
           komisyon_tl: 0,
           salon_net_tl: 0,
         });
+        persistDemoBase();
         el.addStaffForm.reset();
         if (el.newStaffCommissionInput) el.newStaffCommissionInput.value = '40';
         showToast('Yeni personel eklendi');
@@ -1833,6 +1853,7 @@
       if (IS_DEMO_MODE) {
         state.demoBase.personeller = state.demoBase.personeller.filter((p) => p.calisan_id !== staffId);
         state.demoBase.personel_ozeti = state.demoBase.personel_ozeti.filter((p) => p.calisan_id !== staffId);
+        persistDemoBase();
         if (state.selectedStaffId === staffId) state.selectedStaffId = '';
         showToast(`${staffName} silindi`);
         await loadReport();
@@ -1945,7 +1966,15 @@
       const isVideo = state.galleryUploadType === 'video';
 
       if (IS_DEMO_MODE) {
-        const previewUrl = URL.createObjectURL(file);
+        let previewUrl = URL.createObjectURL(file);
+        if (!isVideo && window.DemoSession && window.DemoSession.getSession().isTimedDemo) {
+          try {
+            const { bytes, mimeType } = await compressImageToJpeg(file);
+            if (bytes.length <= 450000) {
+              previewUrl = `data:${mimeType};base64,${uint8ArrayToBase64(bytes)}`;
+            }
+          } catch {}
+        }
         state.demoBase.galeri.unshift({
           oge_id: `demo_gal_${Date.now().toString(36)}`,
           kategori,
@@ -1956,6 +1985,7 @@
           medya_url: previewUrl,
           kapak_url: null,
         });
+        persistDemoBase();
         el.addGalleryForm.reset();
         clearGalleryPreview();
         showToast('Galeriye eklendi');
@@ -2068,6 +2098,7 @@
 
       if (IS_DEMO_MODE) {
         state.demoBase.galeri = state.demoBase.galeri.filter((g) => g.oge_id !== ogeId);
+        persistDemoBase();
         showToast('Galeri öğesi silindi');
         await loadReport();
         return;
@@ -2121,18 +2152,49 @@
   };
 
   // ==================== INIT ====================
-  const urlView = (URL_PARAMS.get('view') || '').trim().toLowerCase();
-  const initialViewMode = urlView === 'mobile' || urlView === 'desktop'
-    ? urlView
-    : (localStorage.getItem(VIEW_MODE_KEY) || 'desktop');
-  applyViewMode(initialViewMode, { persist: urlView === 'mobile' || urlView === 'desktop' });
-  if (IS_DEMO_MODE) {
-    applyPresetDates('today');
-    loadReport();
-  } else {
-    applyPresetDates('month');
-    if (state.token) {
-      loadReport();
+  (async function bootstrapPanel() {
+    const demoSess = window.DemoSession
+      ? await window.DemoSession.init('panel')
+      : { isTimedDemo: false, active: true };
+
+    if (demoSess.isTimedDemo && !demoSess.active) {
+      return;
     }
-  }
+
+    const urlView = (URL_PARAMS.get('view') || '').trim().toLowerCase();
+    const initialViewMode = urlView === 'mobile' || urlView === 'desktop'
+      ? urlView
+      : (localStorage.getItem(VIEW_MODE_KEY) || 'desktop');
+    applyViewMode(initialViewMode, { persist: urlView === 'mobile' || urlView === 'desktop' });
+
+    if (demoSess.isTimedDemo) {
+      if (el.backToBookingLink && window.DemoSession) {
+        el.backToBookingLink.href = window.DemoSession.getUrl('frutti');
+      }
+      const { year, month, day } = getIstanbulDateParts();
+      const todayUtc = new Date(Date.UTC(year, month - 1, day));
+      const futureUtc = new Date(todayUtc.getTime() + 14 * 86400000);
+      state.preset = '';
+      state.startDate = todayUtc.toISOString().slice(0, 10);
+      state.endDate = futureUtc.toISOString().slice(0, 10);
+      if (el.startDateInput) el.startDateInput.value = state.startDate;
+      if (el.endDateInput) el.endDateInput.value = state.endDate;
+      if (el.presetRow) {
+        el.presetRow.querySelectorAll('.preset-pill').forEach((btn) => btn.classList.remove('active'));
+      }
+      await loadReport();
+      window.addEventListener('storage', (ev) => {
+        if (ev.key && ev.key.startsWith('mr_demo_sandbox_')) loadReport();
+      });
+      window.addEventListener('focus', () => loadReport());
+    } else if (IS_DEMO_MODE) {
+      applyPresetDates('today');
+      loadReport();
+    } else {
+      applyPresetDates('month');
+      if (state.token) {
+        loadReport();
+      }
+    }
+  })();
 })();
