@@ -415,9 +415,9 @@
   }
 
   function getUrl(page) {
-    var cleanPage = page === 'panel' ? 'panel' : 'frutti';
+    var cleanPage = page === 'panel' ? 'demo-panel' : 'demo';
     if (!sessionState.dk) return '/' + cleanPage + '?demo=1';
-    return '/' + cleanPage + '?demo=1&dk=' + encodeURIComponent(sessionState.dk);
+    return '/' + cleanPage + '?dk=' + encodeURIComponent(sessionState.dk);
   }
 
   function stopCountdown() {
@@ -539,7 +539,9 @@
     }
 
     var params = new URLSearchParams(global.location.search || '');
-    var isDemo = params.get('demo') === '1';
+    var pathName = String(global.location.pathname || '');
+    var isDemoPath = /^\/(demo|demo-panel)(?:\/|$)/i.test(pathName);
+    var isDemo = params.get('demo') === '1' || isDemoPath;
     var dk = (params.get('dk') || '').trim();
 
     if (!isDemo) {

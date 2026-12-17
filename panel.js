@@ -6,7 +6,8 @@
   const TOKEN_KEY = 'frutti_panel_token';
   const VIEW_MODE_KEY = 'frutti_panel_view_mode';
   const URL_PARAMS = new URLSearchParams(window.location.search);
-  const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1';
+  const IS_DEMO_PATH = /^\/demo-panel(?:\/|$)/i.test(window.location.pathname || '');
+  const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1' || IS_DEMO_PATH;
 
   const state = {
     token: localStorage.getItem(TOKEN_KEY) || '',
@@ -883,7 +884,9 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `frutti-rapor-${state.startDate}-${state.endDate}.csv`;
+    a.download = IS_DEMO_MODE
+      ? `demo-rapor-${state.startDate}-${state.endDate}.csv`
+      : `frutti-rapor-${state.startDate}-${state.endDate}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

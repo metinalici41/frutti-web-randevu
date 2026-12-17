@@ -1,0 +1,447 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Metin Rüzgar | Yönetici Kontrol Paneli Demosu</title>
+  <meta name="description" content="Randevu, personel hakedişi, hizmet fiyatları ve işletme yönetimi canlı demo kontrol paneli." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#123C2C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Yönetici Paneli Demo" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta property="og:site_name" content="metinruzgar.com" />
+  <meta property="og:title" content="Metin Rüzgar | Yönetici Kontrol Paneli Demosu" />
+  <meta property="og:description" content="Randevu, personel hakedişi, hizmet fiyatları ve işletme yönetimi canlı demo kontrol paneli." />
+  <meta property="og:url" content="https://randevu.metinruzgar.com/demo-panel" />
+  <meta property="og:image" content="https://randevu.metinruzgar.com/demo-og.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Metin Rüzgar Yönetici Kontrol Paneli Demosu" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Metin Rüzgar | Yönetici Kontrol Paneli Demosu" />
+  <meta name="twitter:description" content="Randevu, personel hakedişi, hizmet fiyatları ve işletme yönetimi canlı demo kontrol paneli." />
+  <meta name="twitter:image" content="https://randevu.metinruzgar.com/demo-og.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/panel.css?v=20261217b" />
+</head>
+<body>
+  <div class="panel-shell">
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- ==================== LOGIN VIEW ==================== -->
+    <section id="loginView" class="login-wrap">
+      <div class="login-card">
+        <div class="login-brand">
+          <div class="brand-badge">MR</div>
+          <div>
+            <div class="brand-kicker">METİN RÜZGAR OTOMASYON</div>
+            <h1 class="login-title">Kuaför &amp; Yönetici Paneli</h1>
+          </div>
+        </div>
+        <p class="login-sub">
+          Geçmiş işlemlerinizi, hizmet dağılımını, ciro ve hakediş hesaplarını görmek için kayıtlı WhatsApp numaranızla giriş yapın.
+        </p>
+
+        <form id="phoneForm" class="stack-form">
+          <label class="field-label" for="phoneInput">Kayıtlı Telefon Numarası</label>
+          <input
+            id="phoneInput"
+            type="tel"
+            inputmode="tel"
+            autocomplete="tel"
+            class="field-input"
+            placeholder="05XX XXX XX XX"
+            required
+          />
+          <button type="submit" id="sendCodeBtn" class="btn-primary">WhatsApp'a Kod Gönder</button>
+        </form>
+
+        <form id="codeForm" class="stack-form hidden">
+          <div class="otp-info" id="otpInfoText">WhatsApp'a 6 haneli kod gönderildi.</div>
+          <label class="field-label" for="codeInput">6 Haneli Doğrulama Kodu</label>
+          <input
+            id="codeInput"
+            type="text"
+            inputmode="numeric"
+            pattern="\d{6}"
+            maxlength="6"
+            autocomplete="one-time-code"
+            class="field-input otp-input"
+            placeholder="••••••"
+            required
+          />
+          <button type="submit" id="verifyCodeBtn" class="btn-primary">Giriş Yap</button>
+          <div class="otp-actions">
+            <button type="button" id="resendCodeBtn" class="btn-link">Kodu Tekrar Gönder</button>
+            <button type="button" id="changePhoneBtn" class="btn-link">Numarayı Değiştir</button>
+          </div>
+        </form>
+
+        <div id="loginError" class="alert-error hidden"></div>
+
+        <div class="login-footer">
+          <a href="/demo?demo=1" class="btn-link">← Müşteri Randevu Sayfasına Dön</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== DASHBOARD VIEW ==================== -->
+    <section id="dashboardView" class="dashboard-wrap hidden">
+      <header class="topbar">
+        <div class="topbar-left">
+          <div id="brandBadgeSm" class="brand-badge sm">MR</div>
+          <div>
+            <div class="topbar-title-row">
+              <h1 id="salonTitle" class="topbar-title">Canlı Demo Paneli</h1>
+              <span id="roleBadge" class="role-badge">Kuaför</span>
+            </div>
+            <div id="userSubtitle" class="topbar-sub">—</div>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" id="salonStatusBtn" class="status-toggle-btn hidden" aria-live="polite">
+            <span class="status-toggle-dot" aria-hidden="true"></span>
+            <span class="status-toggle-label">Açık</span>
+          </button>
+          <button type="button" id="openPricesBtn" class="btn-ghost hidden">Hizmetler</button>
+          <button type="button" id="openStaffBtn" class="btn-ghost hidden">Personel</button>
+          <button type="button" id="openGalleryBtn" class="btn-ghost hidden">Galeri</button>
+          <a id="backToBookingLink" href="/demo?demo=1" class="btn-ghost" title="Müşteri Randevu Sayfası">Randevu</a>
+          <button type="button" id="viewModeBtn" class="btn-ghost view-mode-btn" aria-pressed="false" title="Mobil görünüme geç">
+            <svg class="view-mode-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
+            <span class="view-mode-label">Mobil</span>
+          </button>
+          <button type="button" id="refreshBtn" class="btn-ghost">Yenile</button>
+          <button type="button" id="logoutBtn" class="btn-ghost danger">Çıkış</button>
+        </div>
+      </header>
+
+      <!-- Filters Card -->
+      <div class="panel-card filter-card">
+        <div class="preset-row" id="presetRow">
+          <button type="button" class="preset-pill" data-preset="today">Bugün</button>
+          <button type="button" class="preset-pill" data-preset="yesterday">Dün</button>
+          <button type="button" class="preset-pill" data-preset="week">Bu Hafta</button>
+          <button type="button" class="preset-pill active" data-preset="month">Bu Ay</button>
+          <button type="button" class="preset-pill" data-preset="prev_month">Geçen Ay</button>
+        </div>
+        <div class="date-inputs-row">
+          <label class="date-field">
+            <span>Başlangıç</span>
+            <input type="date" id="startDateInput" class="field-input sm" />
+          </label>
+          <label class="date-field">
+            <span>Bitiş</span>
+            <input type="date" id="endDateInput" class="field-input sm" />
+          </label>
+          <button type="button" id="applyDateBtn" class="btn-primary sm">Uygula</button>
+        </div>
+        <div id="staffFilterWrap" class="staff-filter-row hidden"></div>
+      </div>
+
+      <!-- KPI Cards -->
+      <div class="kpi-grid">
+        <div class="kpi-card primary">
+          <div class="kpi-label">Gerçekleşen Ciro</div>
+          <div id="kpiRevenue" class="kpi-value">₺0</div>
+          <div id="kpiCompletedSub" class="kpi-sub">0 tamamlanan işlem</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Planlı / Bekleyen</div>
+          <div id="kpiPendingRevenue" class="kpi-value">₺0</div>
+          <div id="kpiPendingSub" class="kpi-sub">0 randevu</div>
+        </div>
+        <div class="kpi-card">
+          <div id="kpiCommissionLabel" class="kpi-label">Hakediş</div>
+          <div id="kpiCommission" class="kpi-value">₺0</div>
+          <div id="kpiCommissionSub" class="kpi-sub">—</div>
+        </div>
+        <div class="kpi-card">
+          <div id="kpiExtraLabel" class="kpi-label">Salon Net</div>
+          <div id="kpiExtraValue" class="kpi-value">₺0</div>
+          <div id="kpiExtraSub" class="kpi-sub">İptal: 0 · Gelmedi: 0</div>
+        </div>
+      </div>
+
+      <!-- Staff Performance & Commission (Admin Only) -->
+      <div id="staffSummaryCard" class="panel-card hidden">
+        <div class="card-head wrap">
+          <div>
+            <h2>Personel Performansı &amp; Kazanç Hesabı</h2>
+            <span class="card-hint">Tamamlanan işlemler üzerinden</span>
+          </div>
+          <button type="button" id="openStaffFromCardBtn" class="btn-mini">+ Personel Yönet</button>
+        </div>
+        <div id="staffSummaryList" class="staff-summary-list"></div>
+      </div>
+
+      <!-- Service Breakdown -->
+      <div class="panel-card">
+        <div class="card-head">
+          <h2>Hizmet Dağılımı</h2>
+          <span id="serviceBreakdownCount" class="card-hint">0 hizmet</span>
+        </div>
+        <div id="serviceBreakdownList" class="breakdown-list"></div>
+      </div>
+
+      <!-- Appointments Table / List -->
+      <div class="panel-card">
+        <div class="card-head wrap">
+          <div>
+            <h2>İşlem &amp; Randevu Geçmişi</h2>
+            <span id="appointmentsCountLabel" class="card-hint">0 kayıt</span>
+          </div>
+          <button type="button" id="exportCsvBtn" class="btn-outline sm">Excel (CSV) İndir</button>
+        </div>
+        <div class="appt-search-row">
+          <input
+            type="search"
+            id="apptSearchInput"
+            class="field-input sm"
+            placeholder="Müşteri adı, telefon, hizmet veya kuaför ara..."
+            autocomplete="off"
+          />
+        </div>
+        <div class="status-tabs" id="statusTabs">
+          <button type="button" class="status-tab active" data-status="all">Tümü</button>
+          <button type="button" class="status-tab" data-status="tamamlandi">Tamamlanan</button>
+          <button type="button" class="status-tab" data-status="planlandi">Planlı</button>
+          <button type="button" class="status-tab" data-status="iptal_gelmedi">İptal / Gelmedi</button>
+        </div>
+        <div id="appointmentsList" class="appointments-list"></div>
+      </div>
+    </section>
+
+    <!-- ==================== APPOINTMENT EDIT MODAL ==================== -->
+    <div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
+      <div class="modal-backdrop" id="editModalBackdrop"></div>
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="editModalTitle">Randevu Düzenle</h3>
+          <button type="button" id="editModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div id="editModalMeta" class="modal-meta"></div>
+        <form id="editForm" class="stack-form">
+          <label class="field-label" for="editStatusSelect">İşlem Durumu</label>
+          <select id="editStatusSelect" class="field-input">
+            <option value="tamamlandi">Tamamlandı</option>
+            <option value="planlandi">Planlı</option>
+            <option value="gelmedi">Gelmedi</option>
+            <option value="iptal">İptal</option>
+          </select>
+
+          <label class="field-label" for="editPriceInput">Tahsil Edilen Tutar (₺)</label>
+          <input id="editPriceInput" type="number" min="0" max="100000" step="1" class="field-input" required />
+
+          <label class="field-label" for="editNoteInput">Ödeme / İşlem Notu (İsteğe bağlı)</label>
+          <input id="editNoteInput" type="text" maxlength="250" class="field-input" placeholder="Örn: Ekstra bakım yapıldı, nakit alındı" />
+
+          <div id="editModalError" class="alert-error hidden"></div>
+
+          <div class="modal-actions">
+            <button type="button" id="editCancelBtn" class="btn-ghost">Vazgeç</button>
+            <button type="submit" id="editSaveBtn" class="btn-primary sm">Kaydet</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== COMMISSION EDIT MODAL ==================== -->
+    <div id="commissionModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="commissionModalTitle">
+      <div class="modal-backdrop" id="commissionModalBackdrop"></div>
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="commissionModalTitle">Kazanç Oranını Düzenle</h3>
+          <button type="button" id="commissionModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div id="commissionModalMeta" class="modal-meta"></div>
+        <form id="commissionForm" class="stack-form">
+          <label class="field-label" for="commissionRateInput">Kazanç (%)</label>
+          <input id="commissionRateInput" type="number" min="0" max="100" step="0.5" class="field-input" required />
+          <div id="commissionModalError" class="alert-error hidden"></div>
+          <div class="modal-actions">
+            <button type="button" id="commissionCancelBtn" class="btn-ghost">Vazgeç</button>
+            <button type="submit" id="commissionSaveBtn" class="btn-primary sm">Güncelle</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- ==================== SERVICE PRICES LIST MODAL ==================== -->
+    <div id="pricesListModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="pricesListModalTitle">
+      <div class="modal-backdrop" id="pricesListModalBackdrop"></div>
+      <div class="modal-sheet modal-sheet-lg">
+        <div class="modal-head">
+          <h3 id="pricesListModalTitle">Hizmetler &amp; Fiyatlar</h3>
+          <button type="button" id="pricesListModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div class="modal-note prices-modal-hint">Fiyat, süre ve aktiflik ayarları web randevu ile yeni işlemlerde hemen geçerli olur.</div>
+        <div class="status-tabs" id="priceCategoryTabs">
+          <button type="button" class="status-tab active" data-cat="all">Tümü</button>
+          <button type="button" class="status-tab" data-cat="erkek">Bay Kuaförü</button>
+          <button type="button" class="status-tab" data-cat="bayan">Bayan Kuaförü</button>
+        </div>
+        <div id="servicePricesList" class="service-prices-grid prices-modal-list"></div>
+      </div>
+    </div>
+
+    <!-- ==================== SERVICE PRICE EDIT MODAL ==================== -->
+    <div id="priceModal" class="modal modal-top hidden" role="dialog" aria-modal="true" aria-labelledby="priceModalTitle">
+      <div class="modal-backdrop" id="priceModalBackdrop"></div>
+      <div class="modal-sheet">
+        <div class="modal-head">
+          <h3 id="priceModalTitle">Hizmeti Düzenle</h3>
+          <button type="button" id="priceModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div id="priceModalMeta" class="modal-meta"></div>
+        <form id="priceForm" class="stack-form">
+          <label class="field-label" for="servicePriceInput">Yeni Fiyat (₺)</label>
+          <input id="servicePriceInput" type="number" min="0" max="100000" step="1" class="field-input" required />
+          <label class="field-label" for="serviceDurationInput">Hizmet Süresi (dakika)</label>
+          <input id="serviceDurationInput" type="number" min="10" max="360" step="5" class="field-input" required />
+          <label class="toggle-check-row" for="serviceActiveInput">
+            <input id="serviceActiveInput" type="checkbox" checked />
+            <span>Hizmet aktif (randevu sayfasında görünsün)</span>
+          </label>
+          <div class="modal-note">Fiyat, süre ve aktiflik değişikliği yeni randevulara ve web randevu sayfasına hemen yansır; geçmiş randevu kayıtları korunur.</div>
+          <div id="priceModalError" class="alert-error hidden"></div>
+          <div class="modal-actions">
+            <button type="button" id="priceCancelBtn" class="btn-ghost">Vazgeç</button>
+            <button type="submit" id="priceSaveBtn" class="btn-primary sm">Güncelle</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <!-- ==================== STAFF MANAGEMENT MODAL ==================== -->
+    <div id="staffManageModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="staffManageModalTitle">
+      <div class="modal-backdrop" id="staffManageModalBackdrop"></div>
+      <div class="modal-sheet modal-sheet-lg">
+        <div class="modal-head">
+          <h3 id="staffManageModalTitle">Personel Yönetimi</h3>
+          <button type="button" id="staffManageModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div class="manage-scroll-body">
+          <form id="addStaffForm" class="manage-form-card stack-form">
+            <div class="manage-form-title">Yeni Personel Ekle</div>
+            <div class="manage-grid-2">
+              <label class="manage-field">
+                <span class="field-label">Ad Soyad</span>
+                <input id="newStaffNameInput" type="text" maxlength="60" class="field-input sm" placeholder="Örn: Ahmet Yılmaz" required />
+              </label>
+              <label class="manage-field">
+                <span class="field-label">WhatsApp Telefonu</span>
+                <input id="newStaffPhoneInput" type="tel" inputmode="tel" class="field-input sm" placeholder="05XX XXX XX XX" required />
+              </label>
+              <label class="manage-field">
+                <span class="field-label">Bölüm</span>
+                <select id="newStaffCategorySelect" class="field-input sm">
+                  <option value="erkek">Bay Kuaförü</option>
+                  <option value="bayan">Bayan Kuaförü</option>
+                  <option value="ikisi">Bay &amp; Bayan Kuaförü</option>
+                </select>
+              </label>
+              <label class="manage-field">
+                <span class="field-label">Unvan (İsteğe bağlı)</span>
+                <input id="newStaffTitleInput" type="text" maxlength="60" class="field-input sm" placeholder="Örn: Bay Kuaförü" />
+              </label>
+              <label class="manage-field">
+                <span class="field-label">Kazanç (%)</span>
+                <input id="newStaffCommissionInput" type="number" min="0" max="100" step="0.5" value="40" class="field-input sm" required />
+              </label>
+              <label class="manage-field">
+                <span class="field-label">Panel Yetkisi</span>
+                <select id="newStaffRoleSelect" class="field-input sm">
+                  <option value="calisan">Kuaför (Çalışan)</option>
+                  <option value="yonetici">Yönetici</option>
+                </select>
+              </label>
+            </div>
+            <div class="modal-note">Eklenen personel anında web randevuda, WhatsApp botunda (/kayıt, /izinliyim) ve panel girişinde aktif olur.</div>
+            <div id="staffModalError" class="alert-error hidden"></div>
+            <button type="submit" id="addStaffSaveBtn" class="btn-primary sm">+ Personel Ekle</button>
+          </form>
+
+          <div class="manage-section-title">Kayıtlı Personeller (<span id="staffManageCount">0</span>)</div>
+          <div id="staffManageList" class="manage-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== GALLERY MANAGEMENT MODAL ==================== -->
+    <div id="galleryManageModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="galleryManageModalTitle">
+      <div class="modal-backdrop" id="galleryManageModalBackdrop"></div>
+      <div class="modal-sheet modal-sheet-lg">
+        <div class="modal-head">
+          <h3 id="galleryManageModalTitle">Galeri Yönetimi</h3>
+          <button type="button" id="galleryManageModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+        </div>
+        <div class="manage-scroll-body">
+          <form id="addGalleryForm" class="manage-form-card stack-form">
+            <div class="manage-form-title">Galeriye Resim veya Video Ekle</div>
+            <div class="upload-type-tabs" id="galleryUploadTypeTabs" role="tablist" aria-label="Medya Türü Seçimi">
+              <button type="button" class="upload-type-btn active" data-upload-type="image" role="tab" aria-selected="true">📷 Fotoğraf Yükle</button>
+              <button type="button" class="upload-type-btn" data-upload-type="video" role="tab" aria-selected="false">🎬 Video Yükle</button>
+            </div>
+            <div class="manage-grid-2">
+              <label class="manage-field">
+                <span class="field-label">Bölüm</span>
+                <select id="newGalleryCategorySelect" class="field-input sm">
+                  <option value="erkek">Bay Kuaförü</option>
+                  <option value="bayan">Bayan Kuaförü</option>
+                </select>
+              </label>
+              <label class="manage-field">
+                <span class="field-label">İlgili Hizmet (İsteğe bağlı)</span>
+                <select id="newGalleryServiceSelect" class="field-input sm">
+                  <option value="">Hizmet seçin (isteğe bağlı)</option>
+                </select>
+              </label>
+            </div>
+            <div id="galleryCriteriaBox" class="criteria-box">
+              <div class="criteria-head">
+                <span id="galleryCriteriaTitle">Fotoğraf Yükleme Kriterleri</span>
+                <span id="galleryCriteriaStatusBadge" class="criteria-badge neutral">Kriterlere uygun dosya seçin</span>
+              </div>
+              <ul id="galleryCriteriaList" class="criteria-list"></ul>
+            </div>
+            <label class="manage-field">
+              <span id="newGalleryFileLabel" class="field-label">Fotoğraf Dosyası Seç</span>
+              <input id="newGalleryFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="field-input sm file-input-field" required />
+            </label>
+            <div id="newGalleryPreviewWrap" class="gallery-upload-preview hidden">
+              <img id="newGalleryPreviewImg" class="hidden" src="" alt="Önizleme" />
+              <video id="newGalleryPreviewVideo" class="hidden" controls muted playsinline preload="metadata"></video>
+              <div id="newGalleryFileMeta" class="modal-note"></div>
+            </div>
+            <label class="manage-field">
+              <span class="field-label">Başlık</span>
+              <input id="newGalleryTitleInput" type="text" maxlength="80" class="field-input sm" placeholder="Örn: Modern Fade &amp; Kesim" />
+            </label>
+            <div id="galleryModalError" class="alert-error hidden"></div>
+            <button type="submit" id="addGallerySaveBtn" class="btn-primary sm" disabled>Galeriye Ekle</button>
+          </form>
+
+          <div class="manage-section-title">Galeri Öğeleri (<span id="galleryManageCount">0</span>)</div>
+          <div class="status-tabs" id="galleryManageTabs">
+            <button type="button" class="status-tab active" data-cat="all">Tümü</button>
+            <button type="button" class="status-tab" data-cat="erkek">Bay Kuaförü</button>
+            <button type="button" class="status-tab" data-cat="bayan">Bayan Kuaförü</button>
+          </div>
+          <div id="galleryManageList" class="gallery-manage-grid"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/demo-session.js?v=20261217b"></script>
+  <script src="/panel.js?v=20261217b"></script>
+</body>
+</html>

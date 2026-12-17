@@ -1,6 +1,7 @@
 (() => {
   const URL_PARAMS = new URLSearchParams(window.location.search);
-  const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1';
+  const IS_DEMO_PATH = /^\/demo(?:\/|$)/i.test(window.location.pathname || '');
+  const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1' || IS_DEMO_PATH;
   const PARAM_SALON = (URL_PARAMS.get('salon') || '').trim();
   const PARAM_TEL = (URL_PARAMS.get('tel') || '').trim();
   const PARAM_NAME = (URL_PARAMS.get('ad') || '').trim();
@@ -58,13 +59,13 @@
   };
 
   const DEFAULT_SALON = {
-    isletme_id: 'frutti_kuafor',
-    isletme_adi: 'FRUTTİ KUAFÖR',
+    isletme_id: IS_DEMO_PATH ? 'demo_isletme' : 'frutti_kuafor',
+    isletme_adi: IS_DEMO_PATH ? 'CANLI DEMO' : 'FRUTTİ KUAFÖR',
     adres: 'Çalışma saatleri • Pzt–Cmt 09:00 – 19:00',
     aktif_kategoriler: ['erkek', 'bayan'],
     konum_lat: 40.7654,
     konum_lng: 29.9408,
-    konum_adres: 'İzmit Merkez, Kocaeli',
+    konum_adres: IS_DEMO_PATH ? 'Canlı Demo Ortamı • metinruzgar.com' : 'İzmit Merkez, Kocaeli',
     acilis_saat: 9,
     kapanis_saat: 19,
     durum_override: null,
@@ -318,6 +319,7 @@
       4: document.getElementById('step-4'),
     },
     salonName: document.getElementById('salonName'),
+    kvkkSalonOwner: document.getElementById('kvkkSalonOwner'),
     heroWatermarkText: document.getElementById('heroWatermarkText'),
     salonStatusBadge: document.getElementById('salonStatusBadge'),
     salonAddressText: document.getElementById('salonAddressText'),
@@ -921,6 +923,11 @@
     el.salonName.textContent = state.salon.isletme_adi;
     el.salonAddressText.textContent = state.salon.adres;
     el.miniSalonTitle.textContent = state.salon.isletme_adi;
+    if (el.kvkkSalonOwner && (IS_DEMO_MODE || state.salon.isletme_adi)) {
+      el.kvkkSalonOwner.textContent = IS_DEMO_MODE
+        ? `${state.salon.isletme_adi || 'Demo İşletme'} (Canlı Demo Ortamı)`
+        : `${state.salon.isletme_adi} (İzmit / Kocaeli)`;
+    }
     if (el.heroWatermarkText) {
       const wm = String(state.salon.isletme_adi || 'FRUTTİ').trim().split(/\s+/)[0].slice(0, 12).toLocaleUpperCase('tr-TR');
       el.heroWatermarkText.textContent = wm || 'DEMO';
@@ -1346,7 +1353,7 @@
           return;
         }
         window.scrollTo({ top: 0, behavior: 'smooth' });
-        showToast('Frutti Kuaför ana ekranındasınız');
+        showToast(`${state.salon.isletme_adi || 'Randevu'} ana ekranındasınız`);
       });
     }
 

@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Metin Rüzgar | İşletme Otomasyonu &amp; Canlı Randevu Sistemi</title>
+  <meta name="description" content="Kuaför salonları ve restoranlar için 7/24 çalışan dijital asistan, online randevu ve merkezi yönetici paneli canlı demo ortamı." />
+  <meta name="robots" content="noindex, nofollow" />
+  <meta name="theme-color" content="#123C2C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="Metin Rüzgar Demo" />
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png" />
+  <meta property="og:type" content="website" />
+  <meta property="og:locale" content="tr_TR" />
+  <meta property="og:site_name" content="metinruzgar.com" />
+  <meta property="og:title" content="Metin Rüzgar | Kuaför, Restoran Otomasyonu &amp; ERP Panel Yönetimi" />
+  <meta property="og:description" content="7/24 çalışan çok dilli dijital asistan, online randevu ve merkezi yönetici paneli canlı demo ortamı." />
+  <meta property="og:url" content="https://randevu.metinruzgar.com/demo" />
+  <meta property="og:image" content="https://randevu.metinruzgar.com/demo-og.png" />
+  <meta property="og:image:type" content="image/png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta property="og:image:alt" content="Metin Rüzgar İşletme Otomasyonu ve ERP Panel Yönetimi" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="Metin Rüzgar | Kuaför, Restoran Otomasyonu &amp; ERP Panel Yönetimi" />
+  <meta name="twitter:description" content="7/24 çalışan çok dilli dijital asistan, online randevu ve merkezi yönetici paneli canlı demo ortamı." />
+  <meta name="twitter:image" content="https://randevu.metinruzgar.com/demo-og.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css?v=20261217b" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Toast Notification -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+    <!-- ==================== STEP 1: SALON PROFILE & SERVICES ==================== -->
+    <section id="step-1" class="screen screen-active" aria-label="Salon ve Hizmet Seçimi">
+      <!-- Luxury Barbershop Hero Banner (Zero external dependency) -->
+      <div class="hero-banner">
+        <svg class="hero-art" viewBox="0 0 430 220" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+          <defs>
+            <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+              <stop offset="0%" stop-color="#0B241B" />
+              <stop offset="55%" stop-color="#123C2C" />
+              <stop offset="100%" stop-color="#1E1C18" />
+            </linearGradient>
+            <radialGradient id="glow" cx="72%" cy="32%" r="55%">
+              <stop offset="0%" stop-color="#D8B67A" stop-opacity="0.28" />
+              <stop offset="100%" stop-color="#123C2C" stop-opacity="0" />
+            </radialGradient>
+            <pattern id="gridLines" width="36" height="36" patternUnits="userSpaceOnUse">
+              <path d="M 36 0 L 0 0 0 36" fill="none" stroke="rgba(255,255,255,0.04)" stroke-width="1" />
+            </pattern>
+          </defs>
+          <rect width="430" height="220" fill="url(#bgGrad)" />
+          <rect width="430" height="220" fill="url(#gridLines)" />
+          <rect width="430" height="220" fill="url(#glow)" />
+          <!-- Minimalist Barber Scissors & Crest Motif -->
+          <g transform="translate(275, 52)" opacity="0.22" stroke="#E9D7B5" stroke-width="2.2" fill="none" stroke-linecap="round">
+            <circle cx="28" cy="86" r="14" />
+            <circle cx="66" cy="86" r="14" />
+            <path d="M 36 74 L 74 14" />
+            <path d="M 58 74 L 20 14" />
+            <circle cx="47" cy="44" r="2.5" fill="#E9D7B5" />
+          </g>
+          <text id="heroWatermarkText" x="24" y="138" fill="rgba(255,255,255,0.12)" font-family="Plus Jakarta Sans, sans-serif" font-weight="800" font-size="44" letter-spacing="4">DEMO</text>
+        </svg>
+        <div class="hero-scrim"></div>
+
+        <!-- Top Floating Glass Controls -->
+        <div class="hero-top-bar">
+          <button type="button" class="glass-icon-btn" id="heroBackBtn" aria-label="Geri">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+          </button>
+          <div class="hero-right-actions">
+            <span class="glass-pill">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M2 12h20M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+              Türkçe
+            </span>
+            <button type="button" class="glass-icon-btn" id="favBtn" aria-label="Favorilere Ekle" aria-pressed="false">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+            <button type="button" class="glass-icon-btn" id="shareBtn" aria-label="Paylaş">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Salon Header Card -->
+      <div class="salon-header">
+        <div class="salon-title-row">
+          <h1 class="salon-title" id="salonName">CANLI DEMO</h1>
+          <span id="salonStatusBadge" class="status-badge status-open" role="status" aria-live="polite">
+            <span class="status-indicator" aria-hidden="true"></span>
+            <span class="status-label">Açık</span>
+          </span>
+        </div>
+        <div class="salon-address">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+          <span id="salonAddressText">Çalışma saatleri &bull; Pzt–Cmt 09:00 – 19:00</span>
+        </div>
+        <div class="salon-badges" id="categoryBadges" role="tablist" aria-label="Bölüm Seçimi">
+          <button type="button" class="tag-pill category-pill active" data-category="erkek" role="tab" aria-selected="true">Bay</button>
+          <button type="button" class="tag-pill category-pill" data-category="bayan" role="tab" aria-selected="false">Bayan</button>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs-bar" role="tablist" aria-label="Salon Bölümleri">
+          <button type="button" class="tab-btn active" data-tab="hizmetler" role="tab" aria-selected="true">Hizmetler</button>
+          <button type="button" class="tab-btn" data-tab="personel" role="tab" aria-selected="false">Personel</button>
+          <button type="button" class="tab-btn" data-tab="galeri" role="tab" aria-selected="false">Galeri</button>
+          <button type="button" class="tab-btn" data-tab="konum" role="tab" aria-selected="false">Konum</button>
+        </div>
+      </div>
+
+      <!-- Tab: Hizmetler -->
+      <div id="tab-hizmetler" class="tab-panel active">
+        <p class="panel-hint">İstediğiniz hizmeti seçerek devam edebilirsiniz.</p>
+        <div class="section-heading-row">
+          <h2 class="section-heading" id="serviceSectionHeading">Bay Kuaförü</h2>
+          <span class="section-count" id="serviceCountLabel">7 hizmet</span>
+        </div>
+        <div id="serviceList" class="service-list"></div>
+      </div>
+
+      <!-- Tab: Personel -->
+      <div id="tab-personel" class="tab-panel">
+        <div id="staffPreviewList" class="staff-preview-list"></div>
+      </div>
+
+      <!-- Tab: Galeri -->
+      <div id="tab-galeri" class="tab-panel">
+        <p class="panel-hint" id="galleryHint">Bay saç modelleri ve hizmet örnekleri</p>
+        <div id="galleryGrid" class="gallery-grid"></div>
+      </div>
+
+      <!-- Tab: Konum -->
+      <div id="tab-konum" class="tab-panel">
+        <div class="map-card">
+          <div class="map-frame-wrap">
+            <iframe
+              id="salonMapFrame"
+              class="map-iframe"
+              title="İşletme Konum Haritası"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+              src="https://maps.google.com/maps?q=40.7654,29.9408&amp;z=16&amp;hl=tr&amp;output=embed"
+            ></iframe>
+          </div>
+          <div class="map-card-body">
+            <div class="map-address-row">
+              <div class="map-pin-badge" aria-hidden="true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+              </div>
+              <div>
+                <div class="map-title" id="salonMapTitle">CANLI DEMO</div>
+                <div class="map-sub" id="salonMapAddress">İzmit Merkez, Kocaeli</div>
+              </div>
+            </div>
+            <div class="map-actions">
+              <a id="googleMapsBtn" class="map-action-btn map-action-btn-primary" href="https://www.google.com/maps/search/?api=1&amp;query=40.7654,29.9408" target="_blank" rel="noopener noreferrer">Google Haritalar</a>
+              <a id="appleMapsBtn" class="map-action-btn" href="https://maps.apple.com/?ll=40.7654,29.9408&amp;q=CANLI%20DEMO" target="_blank" rel="noopener noreferrer">Apple Haritalar</a>
+              <a id="yandexMapsBtn" class="map-action-btn" href="https://yandex.com.tr/maps/?pt=29.9408,40.7654&amp;z=16&amp;l=map" target="_blank" rel="noopener noreferrer">Yandex Maps</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="info-card">
+          <h3 class="info-card-title">Çalışma Saatleri &amp; Bilgi</h3>
+          <div class="hours-grid">
+            <div class="hours-row"><span>Pazartesi – Cumartesi</span><strong>09:00 – 19:00</strong></div>
+            <div class="hours-row closed"><span>Pazar</span><strong>Kapalı</strong></div>
+          </div>
+          <p class="info-card-text" style="margin-top:10px;">Ödeme randevu sonrası salonda alınır. Onaylanan randevunuzun konumu ve hatırlatması WhatsApp'tan iletilir.</p>
+        </div>
+      </div>
+
+      <!-- Sticky Bottom Selection Sheet -->
+      <div id="step1Footer" class="sticky-footer hidden">
+        <div class="selected-chips" id="selectedServiceChips"></div>
+        <div class="footer-meta-row">
+          <div>
+            <div class="footer-sub" id="footerServiceSummary">1 hizmet &middot; 60 dk</div>
+            <div class="footer-price" id="footerServicePrice">700 ₺</div>
+          </div>
+          <div class="footer-pay-note">Hizmet sonrası ödeme</div>
+        </div>
+        <button type="button" id="toStep2Btn" class="primary-btn">Devam Et</button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 2: STAFF, DATE & 4-COL TIME ==================== -->
+    <section id="step-2" class="screen" aria-label="Personel, Tarih ve Saat Seçimi">
+      <header class="sub-header">
+        <button type="button" class="icon-back-btn" id="backToStep1Btn" aria-label="Hizmetlere Dön">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="sub-header-title">Tarih ve Saat Seçin</div>
+        <div class="sub-header-spacer"></div>
+      </header>
+
+      <div class="step2-content">
+        <!-- Dark Emerald Service Summary Banner -->
+        <div class="service-summary-banner">
+          <div>
+            <div class="banner-service-name" id="bannerServiceName">Saç / Sakal Kesimi</div>
+            <div class="banner-service-meta">
+              <span id="bannerServiceDuration">60 dk</span>
+              <span>&bull;</span>
+              <span id="bannerServicePrice">700 ₺</span>
+            </div>
+          </div>
+          <span class="free-cancel-badge">Ücretsiz İptal</span>
+        </div>
+
+        <!-- 1. Personel Seçin -->
+        <div class="step-block">
+          <div class="step-label"><span class="step-num">1</span> Personel Seçin</div>
+          <div id="staffSelector" class="staff-selector"></div>
+        </div>
+
+        <!-- 2. Tarih Seçin -->
+        <div class="step-block">
+          <div class="step-label"><span class="step-num">2</span> Tarih Seçin</div>
+          <div id="dateStrip" class="date-strip" role="listbox" aria-label="Tarih Seçimi"></div>
+        </div>
+
+        <!-- 3. Saat Seçin (4-column grid!) -->
+        <div class="step-block">
+          <div class="step-label-row">
+            <div class="step-label"><span class="step-num">3</span> Saat Seçin</div>
+            <span id="slotStatusHint" class="slot-hint">30 dk aralıklar</span>
+          </div>
+          <div id="timeGrid" class="time-grid" role="listbox" aria-label="Uygun Saatler"></div>
+        </div>
+
+        <!-- Salon Note Card -->
+        <div class="salon-mini-note">
+          <div class="mini-note-dot"></div>
+          <div>
+            <div class="mini-note-title" id="miniSalonTitle">CANLI DEMO</div>
+            <div class="mini-note-sub">Hizmet sonrası salonda ödeme</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Bottom Bar -->
+      <div class="sticky-footer sticky-footer-always">
+        <div class="footer-meta-row">
+          <div>
+            <div class="footer-sub" id="step2FooterSummary">Tarih ve saat seçiniz</div>
+            <div class="footer-price" id="step2FooterPrice">700 ₺</div>
+          </div>
+          <div class="footer-pay-note">Hizmet sonrası ödeme</div>
+        </div>
+        <button type="button" id="toStep3Btn" class="primary-btn" disabled>Saat Seçin</button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 3: CONFIRMATION FORM ==================== -->
+    <section id="step-3" class="screen" aria-label="Rezervasyonu Onayla">
+      <header class="sub-header">
+        <button type="button" class="icon-back-btn" id="backToStep2Btn" aria-label="Saat Seçimine Dön">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+        </button>
+        <div class="sub-header-title">Rezervasyonu Onayla</div>
+        <div class="sub-header-spacer"></div>
+      </header>
+
+      <div class="step3-content">
+        <!-- Summary Breakdown Card -->
+        <div class="summary-card">
+          <div class="summary-card-head">Hizmetler ve Özet</div>
+          <div class="summary-card-body">
+            <div class="summary-line">
+              <div>
+                <div class="summary-line-title" id="confirmServiceName">Saç / Sakal Kesimi</div>
+                <div class="summary-line-sub" id="confirmMetaLine">Metin &bull; 60 dakika</div>
+              </div>
+              <div class="summary-line-price" id="confirmServicePrice">700 ₺</div>
+            </div>
+            <div class="summary-datetime-pill" id="confirmDateTimeLine">9 Aralık Çarşamba &bull; 14:00 – 15:00</div>
+          </div>
+          <div class="summary-total-bar">
+            <div>
+              <div class="summary-total-label">Toplam Tutar</div>
+              <div class="summary-total-sub">Randevu sonrası salonda ödeme</div>
+            </div>
+            <div class="summary-total-amount" id="confirmTotalPrice">700 ₺</div>
+          </div>
+        </div>
+
+        <!-- Customer Form Card -->
+        <form id="bookingForm" class="form-card" novalidate>
+          <div class="form-card-head">İletişim Bilgileri</div>
+
+          <div class="field-group">
+            <label for="customerName" class="field-label">Ad Soyad</label>
+            <input
+              type="text"
+              id="customerName"
+              name="customerName"
+              class="text-input"
+              placeholder="Adınız Soyadınız"
+              autocomplete="name"
+              maxlength="80"
+              required
+            />
+          </div>
+
+          <div class="field-group">
+            <label for="customerPhone" class="field-label">Telefon</label>
+            <input
+              type="tel"
+              id="customerPhone"
+              name="customerPhone"
+              class="text-input"
+              placeholder="05XX XXX XX XX"
+              autocomplete="tel"
+              inputmode="tel"
+              maxlength="17"
+              required
+            />
+          </div>
+
+          <label class="consent-row" for="kvkkCheck">
+            <input type="checkbox" id="kvkkCheck" required />
+            <span>
+              <button type="button" id="openKvkkModalBtn" class="kvkk-inline-link">KVKK Aydınlatma Metni</button>'ni okudum; randevu onayı, hatırlatma ve iptal bilgilendirmelerinin bu numaraya <strong>WhatsApp</strong> üzerinden gönderilmesini kabul ediyorum.
+            </span>
+          </label>
+
+          <div id="formError" class="form-error hidden" role="alert"></div>
+        </form>
+      </div>
+
+      <div class="sticky-footer sticky-footer-always">
+        <div class="footer-note-center">Ödeme randevu sonrası salonda yapılır.</div>
+        <button type="button" id="submitBookingBtn" class="primary-btn">Randevuyu Onayla</button>
+      </div>
+    </section>
+
+    <!-- ==================== STEP 4: BOOKING CONFIRMED ==================== -->
+    <section id="step-4" class="screen" aria-label="Randevu Onayı">
+      <div class="confirm-hero">
+        <div class="confirm-check-circle">
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h2 class="confirm-title">Randevunuz Alındı!</h2>
+        <div class="confirm-code-box">
+          <span class="confirm-code-label">Randevu Kodu</span>
+          <span class="confirm-code-value" id="receiptCode">48213</span>
+        </div>
+      </div>
+
+      <div class="step4-content">
+        <div class="receipt-card">
+          <div class="receipt-head">Rezervasyon Detayı</div>
+          <div class="receipt-row"><span>Salon</span><strong id="receiptSalon">CANLI DEMO</strong></div>
+          <div class="receipt-row"><span>Kuaför</span><strong id="receiptStaff">Metin</strong></div>
+          <div class="receipt-row"><span>Hizmet</span><strong id="receiptService">Saç / Sakal Kesimi</strong></div>
+          <div class="receipt-row"><span>Tarih</span><strong id="receiptDate">9 Aralık 2026</strong></div>
+          <div class="receipt-row"><span>Saat</span><strong id="receiptTime">14:00 – 15:00</strong></div>
+          <div class="receipt-row"><span>Müşteri</span><strong id="receiptCustomer">Emre Yılmaz</strong></div>
+          <div class="receipt-row"><span>Durum</span><strong class="status-confirmed">Onaylandı</strong></div>
+          <div class="receipt-row receipt-row-total"><span>Toplam</span><strong id="receiptTotal">700 ₺</strong></div>
+        </div>
+
+        <a id="waCancelLink" class="action-card" href="#" target="_blank" rel="noopener noreferrer">
+          <div>
+            <div class="action-card-title">Planların değişti mi? <strong>WhatsApp'tan iptal et</strong></div>
+            <div class="action-card-sub">Onay mesajınız WhatsApp hattınıza da gönderildi.</div>
+          </div>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+        </a>
+
+        <div class="reminder-card">
+          <div class="reminder-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          </div>
+          <div>
+            <div class="reminder-title">WhatsApp Hatırlatma Aktif</div>
+            <div class="reminder-sub">Randevunuzdan 1 saat önce WhatsApp üzerinden otomatik hatırlatma gönderilecektir.</div>
+          </div>
+        </div>
+
+        <a id="demoToPanelBtn" href="/demo-panel?demo=1" class="demo-panel-cta hidden">Yönetici Paneline Geç →</a>
+        <button type="button" id="newBookingBtn" class="ghost-reset-btn">Yeni Randevu Al</button>
+      </div>
+    </section>
+
+    <div id="galleryLightbox" class="lightbox hidden" role="dialog" aria-modal="true" aria-label="Galeri Fotoğraf Önizleme">
+      <div class="lightbox-backdrop" id="lightboxBackdrop"></div>
+      <div class="lightbox-sheet">
+        <button type="button" class="lightbox-close" id="lightboxCloseBtn" aria-label="Kapat">&times;</button>
+        <img id="lightboxImg" class="lightbox-img" src="" alt="" />
+        <video id="lightboxVideo" class="lightbox-video hidden" controls playsinline preload="metadata"></video>
+        <div class="lightbox-footer">
+          <div>
+            <div id="lightboxTitle" class="lightbox-title"></div>
+            <div id="lightboxSub" class="lightbox-sub"></div>
+          </div>
+          <button type="button" id="lightboxSelectServiceBtn" class="lightbox-cta">Bu Hizmeti Seç</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="kvkkModal" class="lightbox hidden" role="dialog" aria-modal="true" aria-labelledby="kvkkModalTitle">
+      <div class="lightbox-backdrop" id="kvkkBackdrop"></div>
+      <div class="kvkk-sheet">
+        <div class="kvkk-head">
+          <h3 id="kvkkModalTitle">KVKK Aydınlatma Metni</h3>
+          <button type="button" class="kvkk-close" id="kvkkCloseBtn" aria-label="Kapat">&times;</button>
+        </div>
+        <div class="kvkk-body">
+          <p><strong>Veri Sorumlusu:</strong> <span id="kvkkSalonOwner">Canlı Demo Ortamı (metinruzgar.com)</span>.</p>
+          <p><strong>İşlenen Kişisel Veriler:</strong> Ad-soyad, cep telefonu numarası, seçilen hizmet, kuaför ve randevu tarih/saat bilgileri.</p>
+          <p><strong>İşleme Amacı:</strong> 6698 sayılı KVKK uyarınca online randevunuzun oluşturulması, WhatsApp üzerinden onay, hatırlatma ve iptal bildirimlerinin iletilmesi.</p>
+          <p><strong>Veri Güvenliği ve Paylaşım:</strong> Verileriniz HTTPS ile şifreli olarak iletilir, yalnızca randevu hizmeti sunan yetkili salon personeli tarafından görüntülenir; reklam veya pazarlama amacıyla üçüncü kişilerle paylaşılmaz.</p>
+          <p><strong>Haklarınız:</strong> KVKK m.11 kapsamında verilerinize erişme, düzeltme veya silinmesini talep etme hakkına sahipsiniz.</p>
+        </div>
+        <div class="kvkk-foot">
+          <button type="button" id="kvkkAcceptBtn" class="kvkk-accept-btn">Okudum, Onaylıyorum</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/demo-session.js?v=20261217b"></script>
+  <script src="/app.js?v=20261217b"></script>
+</body>
+</html>
