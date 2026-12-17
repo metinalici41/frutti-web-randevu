@@ -555,8 +555,17 @@
     }
 
     // KPI Cards
-    el.kpiRevenue.textContent = formatMoney(oz.gerceklesen_ciro);
-    el.kpiCompletedSub.textContent = `${oz.tamamlanan_adet || 0} tamamlanan işlem`;
+    const isTimedDemo = Boolean(window.DemoSession && window.DemoSession.getSession().isTimedDemo);
+    const kpiRevLabel = el.kpiRevenue ? el.kpiRevenue.parentElement?.querySelector('.kpi-label') : null;
+    if (isTimedDemo) {
+      if (kpiRevLabel) kpiRevLabel.textContent = 'Toplam İşlem Cirosu';
+      el.kpiRevenue.textContent = formatMoney(oz.toplam_aktif_ciro ?? oz.gerceklesen_ciro);
+      el.kpiCompletedSub.textContent = `${oz.toplam_aktif_adet || 0} işlem (${oz.tamamlanan_adet || 0} tamamlandı)`;
+    } else {
+      if (kpiRevLabel) kpiRevLabel.textContent = 'Gerçekleşen Ciro';
+      el.kpiRevenue.textContent = formatMoney(oz.gerceklesen_ciro);
+      el.kpiCompletedSub.textContent = `${oz.tamamlanan_adet || 0} tamamlanan işlem`;
+    }
 
     el.kpiPendingRevenue.textContent = formatMoney(oz.bekleyen_ciro);
     el.kpiPendingSub.textContent = `${oz.bekleyen_adet || 0} bekleyen randevu`;
@@ -581,8 +590,42 @@
     }
 
     // Staff Performance (Admin)
-    if (isAdmin && Array.isArray(d.personel_ozeti) && d.personel_ozeti.length > 0) {
+    const staffCardHint = el.staffSummaryCard ? el.staffSummaryCard.querySelector('.card-head .card-hint') : null;
+    if (isAdmin && isTimedDemo) {
       el.staffSummaryCard.classList.remove('hidden');
+      if (staffCardHint) {
+        staffCardHint.textContent = 'Müşteri ekranında seçilen personel ve hizmetler üzerinden';
+      }
+      if (!Array.isArray(d.personel_ozeti) || d.personel_ozeti.length === 0) {
+        el.staffSummaryList.innerHTML =
+          '<div class="empty-state">Henüz işlem kaydı yok. Müşteri randevu ekranından hizmetleri işaretleyip personel seçerek randevu oluşturduğunuzda o personelin kazanç hesabı burada gösterilir.</div>';
+      } else {
+        el.staffSummaryList.innerHTML = d.personel_ozeti
+          .map(
+            (p) => `
+            <div class="staff-sum-card">
+              <div class="staff-sum-top">
+                <div>
+                  <div class="staff-sum-name">${escapeHtml(p.calisan_adi)}</div>
+                  <div class="card-hint">${p.tamamlanan_adet || 0} işlem · Kazanç %${Number(p.komisyon_orani || 0)}</div>
+                </div>
+                <button type="button" class="btn-mini edit-commission-btn" data-staff-id="${escapeHtml(p.calisan_id)}" data-staff-name="${escapeHtml(p.calisan_adi)}" data-rate="${Number(p.komisyon_orani || 0)}">Kazanç %</button>
+              </div>
+              <div class="staff-sum-metrics">
+                <div><span>Ciro</span><strong>${formatMoney(p.ciro)}</strong></div>
+                <div><span>Hakediş</span><strong>${formatMoney(p.komisyon_tl)}</strong></div>
+                <div><span>Salon Net</span><strong>${formatMoney(p.salon_net_tl)}</strong></div>
+              </div>
+            </div>
+          `,
+          )
+          .join('');
+      }
+    } else if (isAdmin && Array.isArray(d.personel_ozeti) && d.personel_ozeti.length > 0) {
+      el.staffSummaryCard.classList.remove('hidden');
+      if (staffCardHint) {
+        staffCardHint.textContent = 'Tamamlanan işlemler üzerinden';
+      }
       el.staffSummaryList.innerHTML = d.personel_ozeti
         .map(
           (p) => `
@@ -612,7 +655,9 @@
     const hd = Array.isArray(d.hizmet_dagilimi) ? d.hizmet_dagilimi : [];
     el.serviceBreakdownCount.textContent = `${hd.length} hizmet`;
     if (hd.length === 0) {
-      el.serviceBreakdownList.innerHTML = '<div class="empty-state">Seçili tarih aralığında tamamlanmış hizmet bulunmuyor.</div>';
+      el.serviceBreakdownList.innerHTML = isTimedDemo
+        ? '<div class="empty-state">Henüz seçilmiş hizmet kaydı yok. Müşteri ekranında işaretlediğiniz hizmetler anında buraya eklenir.</div>'
+        : '<div class="empty-state">Seçili tarih aralığında tamamlanmış hizmet bulunmuyor.</div>';
     } else {
       const maxCiro = Math.max(...hd.map((h) => Number(h.ciro || 0)), 1);
       el.serviceBreakdownList.innerHTML = hd
@@ -726,7 +771,11 @@
     const filtered = getFilteredAppointments();
     el.appointmentsCountLabel.textContent = `${filtered.length} kayıt`;
     if (filtered.length === 0) {
-      el.appointmentsList.innerHTML = '<div class="empty-state">Bu filtrede randevu kaydı bulunamadı.</div>';
+      const isTimedDemo = Boolean(window.DemoSession && window.DemoSession.getSession().isTimedDemo);
+      const totalAll = (state.data?.randevular || []).length;
+      el.appointmentsList.innerHTML = isTimedDemo && totalAll === 0
+        ? '<div class="empty-state">Henüz randevu veya işlem geçmişi yok. Müşteri randevu ekranından oluşturacağınız randevular anında burada listelenir.</div>'
+        : '<div class="empty-state">Bu filtrede randevu kaydı bulunamadı.</div>';
       return;
     }
 

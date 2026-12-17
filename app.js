@@ -636,7 +636,7 @@
       const appts = sandbox && Array.isArray(sandbox.randevular) ? sandbox.randevular : [];
       appts.forEach((a) => {
         if (a.tarih !== dateIso || String(a.calisan_id) !== String(staffId)) return;
-        if (!['planlandi', 'basladi'].includes(a.etkin_durum)) return;
+        if (!['planlandi', 'basladi', 'tamamlandi'].includes(a.etkin_durum)) return;
         const startM = timeToMins(a.baslangic_saat);
         const endM = a.bitis_saat ? timeToMins(a.bitis_saat) : startM + 30;
         busyRanges.push([startM, endM]);
@@ -1509,6 +1509,11 @@
           calisan_adi: staff.calisan_adi,
           hizmet_id: summary.primaryId,
           hizmet_adi: summary.combinedName,
+          secilen_hizmetler: summary.services.map((s) => ({
+            hizmet_id: s.hizmet_id,
+            hizmet_adi: s.hizmet_adi,
+            fiyat_tl: Number(s.fiyat_tl || 0),
+          })),
           tarih: state.selectedDateIso,
           baslangic_saat: state.selectedSlot.saat,
           bitis_saat: endHHMM,

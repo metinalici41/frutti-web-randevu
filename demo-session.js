@@ -125,55 +125,77 @@
     return STORAGE_PREFIX + sessionState.dk;
   }
 
-  function buildSeedAppointments() {
-    var today = getTodayIso();
-    return [
-      {
-        randevu_id: '48219',
-        musteri_adi: 'Emre Yılmaz',
-        musteri_telefon: '05324851920',
-        hizmet_id: 'sac_sakal',
-        hizmet_adi: 'Saç / Sakal Kesimi',
-        calisan_id: 'metin_001',
-        calisan_adi: 'Metin',
-        tarih: today,
-        baslangic_saat: '10:00',
-        bitis_saat: '11:00',
-        fiyat_tl: 700,
-        etkin_durum: 'tamamlandi',
-        odeme_notu: 'Örnek tamamlanan randevu',
-      },
-      {
-        randevu_id: '73904',
-        musteri_adi: 'Zeynep Kaya',
-        musteri_telefon: '05423334455',
-        hizmet_id: 'bayan_sac_kesim',
-        hizmet_adi: 'Saç Kesimi / Yıkama',
-        calisan_id: 'elif_001',
-        calisan_adi: 'Elif',
-        tarih: today,
-        baslangic_saat: '11:30',
-        bitis_saat: '12:15',
-        fiyat_tl: 1000,
-        etkin_durum: 'planlandi',
-        odeme_notu: 'Web demo onaylı',
-      },
-      {
-        randevu_id: '61582',
-        musteri_adi: 'Tolga Arslan',
-        musteri_telefon: '05556667788',
-        hizmet_id: 'sac_tirasi',
-        hizmet_adi: 'Saç Kesimi',
-        calisan_id: 'kerem_001',
-        calisan_adi: 'Kerem',
-        tarih: today,
-        baslangic_saat: '15:00',
-        bitis_saat: '15:45',
-        fiyat_tl: 400,
-        etkin_durum: 'tamamlandi',
-        odeme_notu: 'Nakit',
-      },
-    ];
+  var LEGACY_SEED_IDS = {
+    '48219': true,
+    '73904': true,
+    '61582': true,
+  };
+
+  function resolveAppointmentServiceItems(appt, allServices) {
+    var totalFiyat = Number(appt.fiyat_tl || 0);
+    var items = [];
+
+    if (Array.isArray(appt.secilen_hizmetler) && appt.secilen_hizmetler.length > 0) {
+      items = appt.secilen_hizmetler.map(function (s) {
+        return {
+          hizmet_adi: String(s.hizmet_adi || 'Hizmet').trim(),
+          fiyat_tl: Number(s.fiyat_tl || 0),
+        };
+      });
+    } else {
+      var svcCatalog = Array.isArray(allServices) ? allServices : DEFAULT_SERVICES;
+      var parts = String(appt.hizmet_adi || 'Hizmet')
+        .split(/\s+\+\s+/)
+        .map(function (x) {
+          return x.trim();
+        })
+        .filter(Boolean);
+      if (parts.length > 1) {
+        items = parts.map(function (name) {
+          var found = svcCatalog.find(function (s) {
+            return String(s.hizmet_adi || '').toLowerCase() === name.toLowerCase();
+          });
+          return {
+            hizmet_adi: name,
+            fiyat_tl: found ? Number(found.fiyat_tl || 0) : 0,
+          };
+        });
+      } else {
+        items = [{ hizmet_adi: parts[0] || 'Hizmet', fiyat_tl: totalFiyat }];
+      }
+    }
+
+    if (items.length === 1) {
+      return [{ hizmet_adi: items[0].hizmet_adi, fiyat_tl: totalFiyat }];
+    }
+
+    var baseSum = items.reduce(function (acc, it) {
+      return acc + Math.max(0, Number(it.fiyat_tl || 0));
+    }, 0);
+
+    if (baseSum <= 0) {
+      var evenShare = Math.floor(totalFiyat / items.length);
+      var remEven = totalFiyat - evenShare * items.length;
+      return items.map(function (it, idx) {
+        return {
+          hizmet_adi: it.hizmet_adi,
+          fiyat_tl: evenShare + (idx === 0 ? remEven : 0),
+        };
+      });
+    }
+
+    if (baseSum === totalFiyat) {
+      return items;
+    }
+
+    var allocated = 0;
+    var scaled = items.map(function (it) {
+      var val = Math.round((Number(it.fiyat_tl || 0) / baseSum) * totalFiyat);
+      allocated += val;
+      return { hizmet_adi: it.hizmet_adi, fiyat_tl: val };
+    });
+    scaled[0].fiyat_tl = Math.max(0, scaled[0].fiyat_tl + (totalFiyat - allocated));
+    return scaled;
   }
 
   function recomputeSummaries(sandbox, opts) {
@@ -185,6 +207,7 @@
 
     var allAppointments = Array.isArray(sandbox.randevular) ? sandbox.randevular : [];
     var staffList = Array.isArray(sandbox.personeller) ? sandbox.personeller : clone(DEFAULT_STAFF);
+    var servicesCatalog = Array.isArray(sandbox.hizmetler) ? sandbox.hizmetler : clone(DEFAULT_SERVICES);
     var staffById = {};
     staffList.forEach(function (st) {
       staffById[String(st.calisan_id)] = st;
@@ -197,26 +220,14 @@
       return true;
     });
 
-    var staffBuckets = {};
-    staffList.forEach(function (st) {
-      var rate = Number(st.komisyon_orani != null ? st.komisyon_orani : 40);
-      var catSuffix = st.kategori === 'bayan' ? ' (Bayan)' : ' (Bay)';
-      staffBuckets[String(st.calisan_id)] = {
-        calisan_id: st.calisan_id,
-        calisan_adi: st.calisan_adi + catSuffix,
-        tamamlanan_adet: 0,
-        komisyon_orani: rate,
-        ciro: 0,
-        komisyon_tl: 0,
-        salon_net_tl: 0,
-      };
-    });
-
+    var activeStaffBuckets = {};
     var serviceMap = {};
     var gerceklesenCiro = 0;
     var tamamlananAdet = 0;
     var bekleyenCiro = 0;
     var bekleyenAdet = 0;
+    var toplamAktifCiro = 0;
+    var toplamAktifAdet = 0;
     var toplamKomisyon = 0;
     var iptalAdet = 0;
     var gelmediAdet = 0;
@@ -225,43 +236,61 @@
       var fiyat = Number(r.fiyat_tl || 0);
       var st = staffById[String(r.calisan_id)];
       var rate = Number(st && st.komisyon_orani != null ? st.komisyon_orani : 40);
-      var bucket = staffBuckets[String(r.calisan_id)];
-      if (!bucket && r.calisan_id) {
+
+      if (r.etkin_durum === 'iptal') {
+        iptalAdet += 1;
+        return;
+      }
+      if (r.etkin_durum === 'gelmedi') {
+        gelmediAdet += 1;
+        return;
+      }
+
+      if (r.etkin_durum === 'tamamlandi') {
+        tamamlananAdet += 1;
+        gerceklesenCiro += fiyat;
+      } else {
+        bekleyenAdet += 1;
+        bekleyenCiro += fiyat;
+      }
+
+      toplamAktifAdet += 1;
+      toplamAktifCiro += fiyat;
+      var kom = Math.round((fiyat * rate) / 100);
+      toplamKomisyon += kom;
+
+      var staffKey = String(r.calisan_id || 'personel');
+      var bucket = activeStaffBuckets[staffKey];
+      if (!bucket) {
+        var displayName = st
+          ? st.calisan_adi + (st.kategori === 'bayan' ? ' (Bayan)' : ' (Bay)')
+          : r.calisan_adi || 'Personel';
         bucket = {
-          calisan_id: r.calisan_id,
-          calisan_adi: r.calisan_adi || 'Personel',
+          calisan_id: r.calisan_id || staffKey,
+          calisan_adi: displayName,
           tamamlanan_adet: 0,
           komisyon_orani: rate,
           ciro: 0,
           komisyon_tl: 0,
           salon_net_tl: 0,
         };
-        staffBuckets[String(r.calisan_id)] = bucket;
+        activeStaffBuckets[staffKey] = bucket;
       }
 
-      if (r.etkin_durum === 'tamamlandi') {
-        tamamlananAdet += 1;
-        gerceklesenCiro += fiyat;
-        var kom = Math.round((fiyat * rate) / 100);
-        toplamKomisyon += kom;
-        if (bucket) {
-          bucket.tamamlanan_adet += 1;
-          bucket.ciro += fiyat;
-          bucket.komisyon_tl += kom;
-          bucket.salon_net_tl = Math.max(0, bucket.ciro - bucket.komisyon_tl);
+      bucket.tamamlanan_adet += 1;
+      bucket.ciro += fiyat;
+      bucket.komisyon_tl += kom;
+      bucket.salon_net_tl = Math.max(0, bucket.ciro - bucket.komisyon_tl);
+
+      var svcItems = resolveAppointmentServiceItems(r, servicesCatalog);
+      svcItems.forEach(function (svcIt) {
+        var svcKey = svcIt.hizmet_adi || 'Hizmet';
+        if (!serviceMap[svcKey]) {
+          serviceMap[svcKey] = { hizmet_adi: svcKey, adet: 0, ciro: 0 };
         }
-        var svcKey = r.hizmet_adi || 'Hizmet';
-        if (!serviceMap[svcKey]) serviceMap[svcKey] = { hizmet_adi: svcKey, adet: 0, ciro: 0 };
         serviceMap[svcKey].adet += 1;
-        serviceMap[svcKey].ciro += fiyat;
-      } else if (r.etkin_durum === 'iptal') {
-        iptalAdet += 1;
-      } else if (r.etkin_durum === 'gelmedi') {
-        gelmediAdet += 1;
-      } else {
-        bekleyenAdet += 1;
-        bekleyenCiro += fiyat;
-      }
+        serviceMap[svcKey].ciro += Number(svcIt.fiyat_tl || 0);
+      });
     });
 
     var out = clone(sandbox);
@@ -288,9 +317,13 @@
       var db = (b.tarih || '') + ' ' + (b.baslangic_saat || '');
       return db.localeCompare(da);
     });
-    out.personel_ozeti = Object.keys(staffBuckets).map(function (k) {
-      return staffBuckets[k];
-    });
+    out.personel_ozeti = Object.keys(activeStaffBuckets)
+      .map(function (k) {
+        return activeStaffBuckets[k];
+      })
+      .sort(function (a, b) {
+        return b.ciro - a.ciro;
+      });
     out.hizmet_dagilimi = Object.keys(serviceMap)
       .map(function (k) {
         return serviceMap[k];
@@ -299,12 +332,14 @@
         return b.ciro - a.ciro;
       });
     out.ozet = {
+      toplam_aktif_ciro: toplamAktifCiro,
+      toplam_aktif_adet: toplamAktifAdet,
       gerceklesen_ciro: gerceklesenCiro,
       tamamlanan_adet: tamamlananAdet,
       bekleyen_ciro: bekleyenCiro,
       bekleyen_adet: bekleyenAdet,
       toplam_komisyon: toplamKomisyon,
-      salon_net: Math.max(0, gerceklesenCiro - toplamKomisyon),
+      salon_net: Math.max(0, toplamAktifCiro - toplamKomisyon),
       iptal_adet: iptalAdet,
       gelmedi_adet: gelmediAdet,
       toplam_randevu: scoped.length,
@@ -317,7 +352,7 @@
     var autoOpen = getIstanbulOpenState();
     var base = {
       ok: true,
-      version: 2,
+      version: 3,
       dk: sessionState.dk,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -340,7 +375,7 @@
       personeller: clone(DEFAULT_STAFF),
       hizmetler: clone(DEFAULT_SERVICES),
       galeri: clone(DEFAULT_GALLERY),
-      randevular: buildSeedAppointments(),
+      randevular: [],
     };
     return recomputeSummaries(base);
   }
@@ -352,6 +387,13 @@
       if (raw) {
         var parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object' && Array.isArray(parsed.randevular)) {
+          if (!parsed.version || Number(parsed.version) < 3) {
+            parsed.randevular = parsed.randevular.filter(function (r) {
+              return !LEGACY_SEED_IDS[String(r.randevu_id || '')];
+            });
+            parsed.version = 3;
+            saveSandbox(parsed);
+          }
           if (sessionState.salonName) {
             parsed.kullanici = parsed.kullanici || {};
             parsed.kullanici.isletme_adi = sessionState.salonName;
@@ -384,12 +426,22 @@
     var sandbox = loadSandbox();
     if (!sandbox) return null;
     var code = String(Math.floor(40000 + Math.random() * 59000));
+    var selectedList = Array.isArray(input.secilen_hizmetler)
+      ? input.secilen_hizmetler.map(function (s) {
+          return {
+            hizmet_id: s.hizmet_id || '',
+            hizmet_adi: String(s.hizmet_adi || '').trim(),
+            fiyat_tl: Number(s.fiyat_tl || 0),
+          };
+        })
+      : [];
     var newRow = {
       randevu_id: code,
       musteri_adi: String(input.musteri_adi || 'Demo Müşteri').trim(),
       musteri_telefon: String(input.musteri_telefon || '').trim(),
       hizmet_id: input.hizmet_id || 'sac_tirasi',
       hizmet_adi: String(input.hizmet_adi || 'Hizmet').trim(),
+      secilen_hizmetler: selectedList,
       calisan_id: input.calisan_id || 'metin_001',
       calisan_adi: String(input.calisan_adi || 'Metin').trim(),
       tarih: input.tarih || getTodayIso(),
