@@ -230,7 +230,7 @@
         calisan_id: 'metin_001',
         calisan_adi: 'Metin',
         unvan: 'Bay Kuaförü',
-        isletme_adi: 'Frutti Kuaför',
+        isletme_adi: 'Zarif Kuaför',
         yetki: 'yonetici',
         komisyon_orani: 40,
       },
@@ -534,7 +534,7 @@
     const isAdmin = u.yetki === 'yonetici';
     const oz = d.ozet || {};
 
-    el.salonTitle.textContent = u.isletme_adi || 'Frutti Kuaför';
+    el.salonTitle.textContent = u.isletme_adi || 'Zarif Kuaför';
     el.roleBadge.textContent = isAdmin ? 'Yönetici' : 'Kuaför';
     const cleanUnvan = String(u.unvan || '').trim().replace(/^Erkek\s+Kuaförü$/i, 'Bay Kuaförü');
     el.userSubtitle.textContent = `${u.calisan_adi || ''}${cleanUnvan ? ' · ' + cleanUnvan : ''}`;
@@ -935,7 +935,7 @@
     a.href = url;
     a.download = IS_DEMO_MODE
       ? `demo-rapor-${state.startDate}-${state.endDate}.csv`
-      : `frutti-rapor-${state.startDate}-${state.endDate}.csv`;
+      : `zarif-rapor-${state.startDate}-${state.endDate}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);

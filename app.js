@@ -36,6 +36,8 @@
   }
 
   const SALON_SLUGS = {
+    zarif: 'frutti_kuafor',
+    zarif_kuafor: 'frutti_kuafor',
     frutti: 'frutti_kuafor',
     frutti_kuafor: 'frutti_kuafor',
   };
@@ -60,7 +62,7 @@
 
   const DEFAULT_SALON = {
     isletme_id: IS_DEMO_PATH ? 'demo_isletme' : 'frutti_kuafor',
-    isletme_adi: IS_DEMO_PATH ? 'CANLI DEMO' : 'FRUTTİ KUAFÖR',
+    isletme_adi: IS_DEMO_PATH ? 'CANLI DEMO' : 'ZARİF KUAFÖR',
     adres: 'Çalışma saatleri • Pzt–Cmt 09:00 – 19:00',
     aktif_kategoriler: ['erkek', 'bayan'],
     konum_lat: 40.7654,
@@ -929,7 +931,7 @@
         : `${state.salon.isletme_adi} (İzmit / Kocaeli)`;
     }
     if (el.heroWatermarkText) {
-      const wm = String(state.salon.isletme_adi || 'FRUTTİ').trim().split(/\s+/)[0].slice(0, 12).toLocaleUpperCase('tr-TR');
+      const wm = String(state.salon.isletme_adi || 'ZARİF').trim().split(/\s+/)[0].slice(0, 12).toLocaleUpperCase('tr-TR');
       el.heroWatermarkText.textContent = wm || 'DEMO';
     }
     if (window.DemoSession && window.DemoSession.getSession().isTimedDemo && state.salon.isletme_adi) {

@@ -1,7 +1,7 @@
 {
-  "name": "Frutti Kuaför — Yönetici & Kuaför Paneli",
-  "short_name": "Frutti Panel",
-  "description": "Frutti Kuaför personel ve yönetici kontrol paneli",
+  "name": "Zarif Kuaför — Yönetici & Kuaför Paneli",
+  "short_name": "Zarif Panel",
+  "description": "Zarif Kuaför personel ve yönetici kontrol paneli",
   "start_url": "/panel",
   "scope": "/",
   "display": "standalone",

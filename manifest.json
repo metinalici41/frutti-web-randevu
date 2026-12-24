@@ -1,8 +1,8 @@
 {
-  "name": "Frutti Kuaför — Online Randevu",
-  "short_name": "Frutti Kuaför",
-  "description": "Erkek & Bayan Kuaförü online randevu sistemi",
-  "start_url": "/frutti",
+  "name": "Zarif Kuaför — Online Randevu",
+  "short_name": "Zarif Kuaför",
+  "description": "Bay & Bayan Kuaförü online randevu sistemi",
+  "start_url": "/zarif",
   "scope": "/",
   "display": "standalone",
   "background_color": "#F8F6F1",
