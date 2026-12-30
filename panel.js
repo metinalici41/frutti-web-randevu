@@ -2764,10 +2764,33 @@
       : (localStorage.getItem(VIEW_MODE_KEY) || 'desktop');
     applyViewMode(initialViewMode, { persist: urlView === 'mobile' || urlView === 'desktop' });
 
+    const bookingHref = demoSess.isTimedDemo && window.DemoSession
+      ? window.DemoSession.getUrl('frutti')
+      : (IS_DEMO_MODE
+          ? (['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) ? '/index.html?demo=1' : '/demo?demo=1')
+          : '/zarif');
+    if (el.backToBookingLink) {
+      el.backToBookingLink.href = bookingHref;
+      el.backToBookingLink.addEventListener('click', (e) => {
+        try {
+          if (window.parent && window.parent !== window) {
+            const bookingFrame = window.parent.document && window.parent.document.getElementById('bookingFrame');
+            if (bookingFrame) {
+              e.preventDefault();
+              const shell = bookingFrame.closest('.phone-shell') || bookingFrame;
+              shell.scrollIntoView({ behavior: 'smooth', block: 'center' });
+              shell.classList.add('is-spotlight');
+              setTimeout(() => shell.classList.remove('is-spotlight'), 1400);
+              showToast('Müşteri randevu ekranı sağ tarafta açık →');
+            }
+          }
+        } catch {}
+      });
+    }
+    const loginBackLink = document.querySelector('.login-footer a[href="/zarif"]');
+    if (loginBackLink) loginBackLink.href = bookingHref;
+
     if (demoSess.isTimedDemo) {
-      if (el.backToBookingLink && window.DemoSession) {
-        el.backToBookingLink.href = window.DemoSession.getUrl('frutti');
-      }
       const { year, month, day } = getIstanbulDateParts();
       const todayUtc = new Date(Date.UTC(year, month - 1, day));
       const futureUtc = new Date(todayUtc.getTime() + 14 * 86400000);
