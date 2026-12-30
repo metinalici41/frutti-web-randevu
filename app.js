@@ -522,6 +522,30 @@
   // ==================== API / SLOT LOGIC ====================
   let lastSalonSyncAt = 0;
   let salonSyncInFlight = false;
+  let paramKodConsumed = false;
+  let urlPrefillConsumed = false;
+
+  function scrubSensitiveUrlParams() {
+    if (IS_DEMO_MODE || (window.DemoSession && window.DemoSession.getSession().isTimedDemo)) return;
+    try {
+      const url = new URL(window.location.href);
+      let changed = false;
+      ['kod', 'tel', 'ad'].forEach((k) => {
+        if (url.searchParams.has(k)) {
+          url.searchParams.delete(k);
+          changed = true;
+        }
+      });
+      if (RAW_PATH_KOD && /^[a-f0-9]{8,32}$/.test(RAW_PATH_KOD) && PATH_SEGMENTS.length >= 2) {
+        url.pathname = '/' + PATH_SEGMENTS[0];
+        changed = true;
+      }
+      if (changed && window.history && typeof window.history.replaceState === 'function') {
+        const qs = url.searchParams.toString();
+        window.history.replaceState(null, '', url.pathname + (qs ? `?${qs}` : '') + url.hash);
+      }
+    } catch {}
+  }
 
   async function loadSalonInfoFromApiIfEnabled(options = {}) {
     if (!CONFIG.API_BASE_URL || salonSyncInFlight) return;
@@ -529,7 +553,7 @@
     try {
       const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
       const qs = new URLSearchParams({ isletme_id: CONFIG.ISLETME_ID });
-      if (PARAM_KOD) qs.set('kod', PARAM_KOD);
+      if (PARAM_KOD && !paramKodConsumed) qs.set('kod', PARAM_KOD);
       const url = `${base}/web-salon-bilgisi?${qs.toString()}`;
       const res = await fetch(url);
       if (!res.ok) return;
@@ -538,7 +562,7 @@
       if (data.isletme_adi) {
         state.salon.isletme_adi = data.isletme_adi.toLocaleUpperCase('tr-TR');
       }
-      if (data.musteri_telefon) {
+      if (data.musteri_telefon && !urlPrefillConsumed) {
         state.prefilledPhone = String(data.musteri_telefon).trim();
         applyUrlPrefills();
       }
@@ -1611,6 +1635,9 @@
         startIso: data.baslangic || state.selectedSlot.baslangic,
         endIso: data.bitis || state.selectedSlot.bitis,
       });
+      paramKodConsumed = true;
+      urlPrefillConsumed = true;
+      state.prefilledPhone = '';
       goToStep(4);
     } catch {
       el.formError.textContent = 'Sunucuya ulaşılamadı. Lütfen bağlantınızı kontrol edin.';
@@ -1623,6 +1650,7 @@
   }
 
   function applyUrlPrefills() {
+    if (urlPrefillConsumed) return;
     const phoneSource = state.prefilledPhone || PARAM_TEL;
     if (phoneSource && !el.customerPhone.value.trim()) {
       el.customerPhone.value = formatPhoneInput(phoneSource);
@@ -1745,6 +1773,7 @@
     renderServices();
     renderStaffPreview();
     applyUrlPrefills();
+    scrubSensitiveUrlParams();
     bindEvents();
     loadSalonInfoFromApiIfEnabled();
     setInterval(renderSalonStatus, 60000);
