@@ -1188,8 +1188,9 @@
   }
 
   function getManualSelectedStaff() {
+    if (!state.manualAppt.staffId) return null;
     const list = getManualStaffList();
-    return list.find((p) => String(p.calisan_id) === String(state.manualAppt.staffId)) || list[0] || null;
+    return list.find((p) => String(p.calisan_id) === String(state.manualAppt.staffId)) || null;
   }
 
   function getManualVisibleServices() {
@@ -1230,8 +1231,10 @@
   function renderManualStaffChips() {
     if (!el.manualApptStaffChips) return;
     const list = getManualStaffList();
-    if (!list.some((p) => String(p.calisan_id) === String(state.manualAppt.staffId))) {
-      state.manualAppt.staffId = list[0]?.calisan_id || '';
+    if (list.length === 1) {
+      state.manualAppt.staffId = list[0].calisan_id || '';
+    } else if (state.manualAppt.staffId && !list.some((p) => String(p.calisan_id) === String(state.manualAppt.staffId))) {
+      state.manualAppt.staffId = '';
     }
     el.manualApptStaffChips.innerHTML = list
       .map((p) => {
@@ -1244,6 +1247,19 @@
 
   function renderManualServicesGrid() {
     if (!el.manualApptServicesGrid) return;
+    const staff = getManualSelectedStaff();
+    if (!staff) {
+      state.manualAppt.serviceIds = [];
+      el.manualApptServicesGrid.innerHTML = '<div class="manual-slot-empty">Hizmetleri görmek için önce yukarıdan personel seçin.</div>';
+      if (el.manualApptServiceSummary) {
+        el.manualApptServiceSummary.classList.add('hidden');
+        el.manualApptServiceSummary.classList.remove('has-selection');
+      }
+      return;
+    }
+    if (el.manualApptServiceSummary) {
+      el.manualApptServiceSummary.classList.remove('hidden');
+    }
     const visible = getManualVisibleServices();
     const visibleIds = new Set(visible.map((s) => String(s.hizmet_id)));
     state.manualAppt.serviceIds = state.manualAppt.serviceIds.filter((id) => visibleIds.has(String(id)));
@@ -1315,6 +1331,12 @@
   function renderManualSlotsGrid() {
     if (!el.manualApptSlotsGrid) return;
     const ma = state.manualAppt;
+    if (!getManualSelectedStaff()) {
+      ma.selectedSlot = null;
+      el.manualApptSlotsGrid.innerHTML = '<div class="manual-slot-empty">Uygun saatleri görmek için önce personel ve hizmet seçin.</div>';
+      updateManualTimeBtn();
+      return;
+    }
     const summary = getManualSelectedServicesSummary();
     if (summary.selected.length === 0) {
       ma.selectedSlot = null;
@@ -1455,12 +1477,10 @@
     if (!state.data || !el.createApptModal) return;
     const nowIst = getIstanbulNowFull();
     const staffList = getManualStaffList();
-    const preferredStaffId = state.selectedStaffId && staffList.some((p) => String(p.calisan_id) === String(state.selectedStaffId))
-      ? state.selectedStaffId
-      : (staffList.find((p) => String(p.calisan_id) === String(state.data?.kullanici?.calisan_id))?.calisan_id || staffList[0]?.calisan_id || '');
+    const initialStaffId = staffList.length === 1 ? (staffList[0]?.calisan_id || '') : '';
 
     state.manualAppt = {
-      staffId: preferredStaffId,
+      staffId: initialStaffId,
       serviceIds: [],
       slotsOpen: false,
       dateIso: nowIst.dateIso,
@@ -1486,10 +1506,6 @@
     setCreateApptError('');
 
     renderManualStaffChips();
-    const visibleServices = getManualVisibleServices();
-    if (visibleServices[0]) {
-      state.manualAppt.serviceIds = [visibleServices[0].hizmet_id];
-    }
     renderManualServicesGrid();
     setManualSlotsOpen(false);
     loadManualApptSlots();
@@ -2541,11 +2557,6 @@
       state.manualAppt.staffId = nextId;
       renderManualStaffChips();
       renderManualServicesGrid();
-      const vis = getManualVisibleServices();
-      if (state.manualAppt.serviceIds.length === 0 && vis[0]) {
-        state.manualAppt.serviceIds = [vis[0].hizmet_id];
-        renderManualServicesGrid();
-      }
       loadManualApptSlots();
     });
   }

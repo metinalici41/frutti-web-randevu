@@ -1666,11 +1666,24 @@ button, input, select {
 
 .manual-service-summary {
   font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+  background: var(--surface);
+  border: 1px dashed var(--border-strong);
+  padding: 6px 10px;
+  border-radius: 9px;
+}
+
+.manual-service-summary.has-selection {
   font-weight: 700;
   color: var(--primary);
   background: var(--primary-tint);
-  padding: 6px 10px;
-  border-radius: 9px;
+  border-style: solid;
+  border-color: rgba(18, 60, 44, 0.2);
+}
+
+.manual-service-summary.hidden {
+  display: none;
 }
 
 .manual-time-box {
