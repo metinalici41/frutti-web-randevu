@@ -3,6 +3,11 @@
 
   var VERIFY_ENDPOINT = 'https://n8n.metinruzgar.com/webhook/metinruzgar-demo-dogrula';
   var STORAGE_PREFIX = 'mr_demo_sandbox_';
+  var LEGACY_CATALOG_KEY = 'mr_demo_legacy_catalog_v1';
+  var LIVE_SYNC_KEY = 'frutti_live_sync_ping';
+  var SYNC_CHANNEL_NAME = 'mr_demo_sync_v1';
+  var MEDIA_DB_NAME = 'mr_demo_media_v1';
+  var MEDIA_STORE_NAME = 'blobs';
   var METINRUZGAR_DEMO_URL = 'https://metinruzgar.com/#demo-hesap';
 
   var DEFAULT_SERVICES = [
@@ -32,9 +37,248 @@
   var DEFAULT_GALLERY = [
     { oge_id: 'gal_def_e1', kategori: 'erkek', medya_tipi: 'image', baslik: 'Modern Fade & Kesim', alt_baslik: 'Saç Kesimi · 45 dk', hizmet_id: 'sac_tirasi', medya_url: '/gallery/erkek-1.jpg', kapak_url: null },
     { oge_id: 'gal_def_e2', kategori: 'erkek', medya_tipi: 'image', baslik: 'Sakal Tasarımı', alt_baslik: 'Saç / Sakal Kesimi · 60 dk', hizmet_id: 'sac_sakal', medya_url: '/gallery/erkek-2.jpg', kapak_url: null },
+    { oge_id: 'gal_def_e3', kategori: 'erkek', medya_tipi: 'image', baslik: 'Cilt & Buhar Maskesi', alt_baslik: 'Saç / Sakal / Maske · 90 dk', hizmet_id: 'sac_sakal_maske', medya_url: '/gallery/erkek-3.jpg', kapak_url: null },
+    { oge_id: 'gal_def_e4', kategori: 'erkek', medya_tipi: 'image', baslik: 'Damat & VIP Bakım', alt_baslik: 'Damat Tıraşı · 120 dk', hizmet_id: 'damat_paketi', medya_url: '/gallery/erkek-4.jpg', kapak_url: null },
     { oge_id: 'gal_def_b1', kategori: 'bayan', medya_tipi: 'image', baslik: 'Katlı Kesim & Fön', alt_baslik: 'Saç Kesimi / Yıkama · 45 dk', hizmet_id: 'bayan_sac_kesim', medya_url: '/gallery/bayan-1.jpg', kapak_url: null },
     { oge_id: 'gal_def_b2', kategori: 'bayan', medya_tipi: 'image', baslik: 'Ombre & Balyaj', alt_baslik: 'Ombre / Balyaj · 180 dk', hizmet_id: 'bayan_ombre_balyaj', medya_url: '/gallery/bayan-2.jpg', kapak_url: null },
+    { oge_id: 'gal_def_b3', kategori: 'bayan', medya_tipi: 'image', baslik: 'Keratin & Saç Bakımı', alt_baslik: 'Keratin / Saç Bakımı · 90 dk', hizmet_id: 'bayan_keratin_bakim', medya_url: '/gallery/bayan-3.jpg', kapak_url: null },
+    { oge_id: 'gal_def_b4', kategori: 'bayan', medya_tipi: 'image', baslik: 'Gelin Saçı & Makyaj', alt_baslik: 'Gelin Saçı / Makyaj · 180 dk', hizmet_id: 'bayan_gelin_basi', medya_url: '/gallery/bayan-4.jpg', kapak_url: null },
   ];
+
+  var mediaObjectUrlCache = {};
+  var mediaDbPromise = null;
+  var syncChannel = null;
+
+  function getSyncChannel() {
+    if (syncChannel) return syncChannel;
+    try {
+      if (typeof global.BroadcastChannel === 'function') {
+        syncChannel = new global.BroadcastChannel(SYNC_CHANNEL_NAME);
+      }
+    } catch (_e) {
+      syncChannel = null;
+    }
+    return syncChannel;
+  }
+
+  function postSyncMessage(payload) {
+    try {
+      var ch = getSyncChannel();
+      if (ch) ch.postMessage(payload || { type: 'sync', ts: Date.now() });
+    } catch (_e) {}
+  }
+
+  function openMediaDb() {
+    if (mediaDbPromise) return mediaDbPromise;
+    mediaDbPromise = new Promise(function (resolve, reject) {
+      try {
+        if (!global.indexedDB) {
+          reject(new Error('IndexedDB unavailable'));
+          return;
+        }
+        var req = global.indexedDB.open(MEDIA_DB_NAME, 1);
+        req.onupgradeneeded = function (ev) {
+          var db = ev.target.result;
+          if (!db.objectStoreNames.contains(MEDIA_STORE_NAME)) {
+            db.createObjectStore(MEDIA_STORE_NAME);
+          }
+        };
+        req.onsuccess = function () {
+          resolve(req.result);
+        };
+        req.onerror = function () {
+          mediaDbPromise = null;
+          reject(req.error || new Error('IndexedDB open failed'));
+        };
+      } catch (err) {
+        mediaDbPromise = null;
+        reject(err);
+      }
+    });
+    return mediaDbPromise;
+  }
+
+  async function storeDemoMedia(mediaId, blob, fallbackUrl) {
+    var safeId = String(mediaId || ('m_' + Date.now().toString(36)));
+    if (!blob) return fallbackUrl || '';
+    try {
+      var db = await openMediaDb();
+      await new Promise(function (resolve, reject) {
+        var tx = db.transaction(MEDIA_STORE_NAME, 'readwrite');
+        tx.objectStore(MEDIA_STORE_NAME).put(blob, safeId);
+        tx.oncomplete = function () { resolve(); };
+        tx.onerror = function () { reject(tx.error || new Error('IndexedDB put failed')); };
+      });
+      if (mediaObjectUrlCache[safeId]) {
+        try { global.URL.revokeObjectURL(mediaObjectUrlCache[safeId]); } catch (_e) {}
+      }
+      mediaObjectUrlCache[safeId] = global.URL.createObjectURL(blob);
+      return 'idb:' + safeId;
+    } catch (_err) {
+      return fallbackUrl || global.URL.createObjectURL(blob);
+    }
+  }
+
+  function deleteDemoMedia(mediaId) {
+    var safeId = String(mediaId || '');
+    if (!safeId) return;
+    if (mediaObjectUrlCache[safeId]) {
+      try { global.URL.revokeObjectURL(mediaObjectUrlCache[safeId]); } catch (_e) {}
+      delete mediaObjectUrlCache[safeId];
+    }
+    openMediaDb()
+      .then(function (db) {
+        var tx = db.transaction(MEDIA_STORE_NAME, 'readwrite');
+        tx.objectStore(MEDIA_STORE_NAME).delete(safeId);
+      })
+      .catch(function () {});
+  }
+
+  async function warmMediaRef(ref) {
+    if (typeof ref !== 'string' || ref.indexOf('idb:') !== 0) return ref || '';
+    var mediaId = ref.slice(4);
+    if (!mediaId) return '';
+    if (mediaObjectUrlCache[mediaId]) return mediaObjectUrlCache[mediaId];
+    try {
+      var db = await openMediaDb();
+      var blob = await new Promise(function (resolve, reject) {
+        var tx = db.transaction(MEDIA_STORE_NAME, 'readonly');
+        var req = tx.objectStore(MEDIA_STORE_NAME).get(mediaId);
+        req.onsuccess = function () { resolve(req.result || null); };
+        req.onerror = function () { reject(req.error || new Error('IndexedDB get failed')); };
+      });
+      if (blob) {
+        mediaObjectUrlCache[mediaId] = global.URL.createObjectURL(blob);
+        return mediaObjectUrlCache[mediaId];
+      }
+    } catch (_err) {}
+    return '';
+  }
+
+  async function warmGalleryMedia(galeriList) {
+    if (!Array.isArray(galeriList) || !galeriList.length) return;
+    var tasks = [];
+    galeriList.forEach(function (g) {
+      if (!g) return;
+      if (typeof g.medya_url === 'string' && g.medya_url.indexOf('idb:') === 0) {
+        tasks.push(warmMediaRef(g.medya_url));
+      }
+      if (typeof g.kapak_url === 'string' && g.kapak_url.indexOf('idb:') === 0) {
+        tasks.push(warmMediaRef(g.kapak_url));
+      }
+    });
+    if (tasks.length) {
+      await Promise.all(tasks);
+    }
+  }
+
+  function resolveMediaUrl(ref) {
+    if (typeof ref !== 'string') return '';
+    if (ref.indexOf('idb:') === 0) {
+      var mediaId = ref.slice(4);
+      return mediaObjectUrlCache[mediaId] || '';
+    }
+    return ref;
+  }
+
+  function saveLegacyCatalog(demoBase) {
+    if (!demoBase) return null;
+    var payload = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      kullanici: demoBase.kullanici ? clone(demoBase.kullanici) : null,
+      isletme_durum: demoBase.isletme_durum ? clone(demoBase.isletme_durum) : null,
+      personeller: Array.isArray(demoBase.personeller) ? clone(demoBase.personeller) : null,
+      hizmetler: Array.isArray(demoBase.hizmetler) ? clone(demoBase.hizmetler) : null,
+      galeri: Array.isArray(demoBase.galeri) ? clone(demoBase.galeri) : null,
+    };
+    try {
+      global.localStorage.setItem(LEGACY_CATALOG_KEY, JSON.stringify(payload));
+    } catch (_err) {
+      // Ignore storage quota errors
+    }
+    postSyncMessage({ type: 'legacy_catalog', ts: Date.now() });
+    return payload;
+  }
+
+  function loadLegacyCatalog() {
+    try {
+      var raw = global.localStorage.getItem(LEGACY_CATALOG_KEY);
+      if (!raw) return null;
+      var parsed = JSON.parse(raw);
+      if (parsed && typeof parsed === 'object' && parsed.version === 1) {
+        return parsed;
+      }
+    } catch (_err) {}
+    return null;
+  }
+
+  function clearLegacyCatalog() {
+    try {
+      global.localStorage.removeItem(LEGACY_CATALOG_KEY);
+    } catch (_err) {}
+    Object.keys(mediaObjectUrlCache).forEach(function (k) {
+      try { global.URL.revokeObjectURL(mediaObjectUrlCache[k]); } catch (_e) {}
+      delete mediaObjectUrlCache[k];
+    });
+    openMediaDb()
+      .then(function (db) {
+        var tx = db.transaction(MEDIA_STORE_NAME, 'readwrite');
+        tx.objectStore(MEDIA_STORE_NAME).clear();
+      })
+      .catch(function () {});
+    postSyncMessage({ type: 'legacy_reset', ts: Date.now() });
+  }
+
+  function pingLiveSync() {
+    try {
+      global.localStorage.setItem(LIVE_SYNC_KEY, String(Date.now()));
+    } catch (_err) {}
+    postSyncMessage({ type: 'live_sync', ts: Date.now() });
+  }
+
+  function onSync(handler) {
+    if (typeof handler !== 'function') return function () {};
+    var storageListener = function (ev) {
+      var key = ev && ev.key ? String(ev.key) : '';
+      if (!key) return;
+      if (key.indexOf(STORAGE_PREFIX) === 0) {
+        handler({ type: 'timed_sandbox', key: key, source: 'storage' });
+      } else if (key === LEGACY_CATALOG_KEY) {
+        handler({ type: ev.newValue ? 'legacy_catalog' : 'legacy_reset', key: key, source: 'storage' });
+      } else if (key === LIVE_SYNC_KEY) {
+        handler({ type: 'live_sync', key: key, source: 'storage' });
+      } else if (key === 'zarif_voice_demo_appts_v1') {
+        handler({ type: 'voice_appts', key: key, source: 'storage' });
+      }
+    };
+    global.addEventListener('storage', storageListener);
+
+    var ch = null;
+    var bcListener = null;
+    try {
+      if (typeof global.BroadcastChannel === 'function') {
+        ch = new global.BroadcastChannel(SYNC_CHANNEL_NAME);
+        bcListener = function (ev) {
+          var data = ev && ev.data && typeof ev.data === 'object' ? ev.data : { type: 'sync' };
+          handler({ type: data.type || 'sync', data: data, source: 'broadcast' });
+        };
+        ch.addEventListener('message', bcListener);
+      }
+    } catch (_err) {
+      ch = null;
+    }
+
+    return function unsubscribe() {
+      global.removeEventListener('storage', storageListener);
+      if (ch && bcListener) {
+        try {
+          ch.removeEventListener('message', bcListener);
+          ch.close();
+        } catch (_e) {}
+      }
+    };
+  }
 
   var sessionState = {
     initialized: false,
@@ -419,6 +663,7 @@
     } catch (_err) {
       // Ignore storage quota errors
     }
+    postSyncMessage({ type: 'timed_sandbox', dk: sessionState.dk, ts: Date.now() });
     return normalized;
   }
 
@@ -593,7 +838,8 @@
     var params = new URLSearchParams(global.location.search || '');
     var pathName = String(global.location.pathname || '');
     var isDemoPath = /^\/(demo|demo-panel)(?:\/|$)/i.test(pathName);
-    var isDemo = params.get('demo') === '1' || isDemoPath;
+    var isLocalPreview = ['localhost', '127.0.0.1', '[::1]'].indexOf(global.location.hostname) !== -1;
+    var isDemo = params.get('demo') === '1' || isDemoPath || isLocalPreview;
     var dk = (params.get('dk') || '').trim();
 
     if (!isDemo) {
@@ -686,5 +932,16 @@
     addAppointment: addAppointment,
     computeInitials: computeInitials,
     getTodayIso: getTodayIso,
+    storeDemoMedia: storeDemoMedia,
+    deleteDemoMedia: deleteDemoMedia,
+    warmGalleryMedia: warmGalleryMedia,
+    resolveMediaUrl: resolveMediaUrl,
+    saveLegacyCatalog: saveLegacyCatalog,
+    loadLegacyCatalog: loadLegacyCatalog,
+    clearLegacyCatalog: clearLegacyCatalog,
+    pingLiveSync: pingLiveSync,
+    onSync: onSync,
+    LEGACY_CATALOG_KEY: LEGACY_CATALOG_KEY,
+    LIVE_SYNC_KEY: LIVE_SYNC_KEY,
   };
 })(window);

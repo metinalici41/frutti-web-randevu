@@ -1633,12 +1633,25 @@
     goToStep(1);
   }
 
-  function applySandboxToAppState() {
-    if (!window.DemoSession || !window.DemoSession.getSession().isTimedDemo) return;
-    const sandbox = window.DemoSession.loadSandbox();
-    if (!sandbox) return;
+  async function applySandboxToAppState() {
+    const isTimed = Boolean(window.DemoSession && window.DemoSession.getSession().isTimedDemo);
+    if (!isTimed && !IS_DEMO_MODE) return;
+    const sandbox = isTimed
+      ? window.DemoSession.loadSandbox()
+      : (window.DemoSession && window.DemoSession.loadLegacyCatalog ? window.DemoSession.loadLegacyCatalog() : null);
 
-    if (sandbox.kullanici && sandbox.kullanici.isletme_adi) {
+    if (!sandbox) {
+      if (IS_DEMO_MODE && !isTimed) {
+        state.salon.durum_override = null;
+        state.services = DEFAULT_SERVICES.map((s) => ({ ...s }));
+        state.staff = DEFAULT_STAFF.map((p) => ({ ...p }));
+        state.gallery = buildDefaultGalleryList();
+        syncSelectionToCategory();
+      }
+      return;
+    }
+
+    if (isTimed && sandbox.kullanici && sandbox.kullanici.isletme_adi) {
       state.salon.isletme_adi = sandbox.kullanici.isletme_adi;
     }
     if (sandbox.isletme_durum) {
@@ -1663,7 +1676,7 @@
         calisan_id: p.calisan_id,
         calisan_adi: p.calisan_adi,
         unvan: p.unvan || (p.kategori === 'bayan' ? 'Bayan Kuaförü' : 'Bay Kuaförü'),
-        kisaltma: p.kisaltma || window.DemoSession.computeInitials(p.calisan_adi, 'ST'),
+        kisaltma: p.kisaltma || (window.DemoSession ? window.DemoSession.computeInitials(p.calisan_adi, 'ST') : String(p.calisan_adi || 'ST').slice(0, 2).toUpperCase()),
         kategori: normalizeCategory(p.kategori),
         aktif_izin: p.aktif_izin || null,
         izinler: Array.isArray(p.izinler) ? p.izinler : [],
@@ -1671,12 +1684,21 @@
       syncSelectionToCategory();
     }
     if (Array.isArray(sandbox.galeri)) {
+      if (window.DemoSession && window.DemoSession.warmGalleryMedia) {
+        await window.DemoSession.warmGalleryMedia(sandbox.galeri);
+      }
       state.gallery = sandbox.galeri.map((g) => ({
         id: g.oge_id,
         kategori: normalizeCategory(g.kategori),
         mediaType: g.medya_tipi === 'video' ? 'video' : 'image',
-        medyaUrl: g.medya_url,
-        kapakUrl: g.kapak_url || null,
+        medyaUrl: window.DemoSession && window.DemoSession.resolveMediaUrl
+          ? window.DemoSession.resolveMediaUrl(g.medya_url)
+          : g.medya_url,
+        kapakUrl: g.kapak_url
+          ? (window.DemoSession && window.DemoSession.resolveMediaUrl
+              ? window.DemoSession.resolveMediaUrl(g.kapak_url)
+              : g.kapak_url)
+          : null,
         title: g.baslik || '',
         subtitle: g.alt_baslik || '',
         serviceId: g.hizmet_id || null,
@@ -1692,13 +1714,15 @@
 
     if (demoSess.isTimedDemo) {
       if (!demoSess.active) return;
-      applySandboxToAppState();
+      await applySandboxToAppState();
       if (demoSess.fullName && !el.customerName.value.trim()) {
         el.customerName.value = demoSess.fullName;
       }
       if (el.demoToPanelBtn && window.DemoSession) {
         el.demoToPanelBtn.href = window.DemoSession.getUrl('panel');
       }
+    } else if (IS_DEMO_MODE) {
+      await applySandboxToAppState();
     }
 
     renderSalonHeader();
@@ -1709,10 +1733,11 @@
     loadSalonInfoFromApiIfEnabled();
     setInterval(renderSalonStatus, 60000);
 
-    function refreshSalonOnReturn() {
-      if (document.hidden) return;
-      if (window.DemoSession && window.DemoSession.getSession().isTimedDemo) {
-        applySandboxToAppState();
+    async function refreshSalonOnReturn(opts = {}) {
+      const force = Boolean(opts && opts.force);
+      if (document.hidden && !force) return;
+      if ((window.DemoSession && window.DemoSession.getSession().isTimedDemo) || IS_DEMO_MODE) {
+        await applySandboxToAppState();
         renderSalonHeader();
         renderServices();
         renderStaffPreview();
@@ -1720,16 +1745,27 @@
         return;
       }
       if (!CONFIG.API_BASE_URL) return;
-      if (Date.now() - lastSalonSyncAt < 15000) return;
+      if (!force && Date.now() - lastSalonSyncAt < 15000) return;
       loadSalonInfoFromApiIfEnabled({ silent: true });
     }
     document.addEventListener('visibilitychange', () => {
       if (!document.hidden) refreshSalonOnReturn();
     });
-    window.addEventListener('focus', refreshSalonOnReturn);
-    window.addEventListener('storage', (ev) => {
-      if (ev.key && ev.key.startsWith('mr_demo_sandbox_')) refreshSalonOnReturn();
-    });
+    window.addEventListener('focus', () => refreshSalonOnReturn());
+    if (window.DemoSession && window.DemoSession.onSync) {
+      window.DemoSession.onSync((ev) => {
+        if (!ev) return;
+        if (ev.type === 'legacy_catalog' || ev.type === 'legacy_reset' || ev.type === 'timed_sandbox' || ev.type === 'live_sync') {
+          refreshSalonOnReturn({ force: true });
+        }
+      });
+    } else {
+      window.addEventListener('storage', (ev) => {
+        if (ev.key && (ev.key.startsWith('mr_demo_sandbox_') || ev.key === 'mr_demo_legacy_catalog_v1' || ev.key === 'frutti_live_sync_ping')) {
+          refreshSalonOnReturn({ force: true });
+        }
+      });
+    }
   })();
 
   window.FruttiApp = {

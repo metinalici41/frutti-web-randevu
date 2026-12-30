@@ -224,7 +224,7 @@
   function buildDemoPanelData() {
     const now = getIstanbulDateParts();
     const todayIso = isoFromYMD(now.year, now.month, now.day);
-    return {
+    const base = {
       ok: true,
       kullanici: {
         calisan_id: 'metin_001',
@@ -248,8 +248,12 @@
       galeri: [
         { oge_id: 'gal_def_e1', kategori: 'erkek', medya_tipi: 'image', baslik: 'Modern Fade & Kesim', alt_baslik: 'Saç Kesimi · 45 dk', hizmet_id: 'sac_tirasi', medya_url: '/gallery/erkek-1.jpg', kapak_url: null },
         { oge_id: 'gal_def_e2', kategori: 'erkek', medya_tipi: 'image', baslik: 'Sakal Tasarımı', alt_baslik: 'Saç / Sakal Kesimi · 60 dk', hizmet_id: 'sac_sakal', medya_url: '/gallery/erkek-2.jpg', kapak_url: null },
+        { oge_id: 'gal_def_e3', kategori: 'erkek', medya_tipi: 'image', baslik: 'Cilt & Buhar Maskesi', alt_baslik: 'Saç / Sakal / Maske · 90 dk', hizmet_id: 'sac_sakal_maske', medya_url: '/gallery/erkek-3.jpg', kapak_url: null },
+        { oge_id: 'gal_def_e4', kategori: 'erkek', medya_tipi: 'image', baslik: 'Damat & VIP Bakım', alt_baslik: 'Damat Tıraşı · 120 dk', hizmet_id: 'damat_paketi', medya_url: '/gallery/erkek-4.jpg', kapak_url: null },
         { oge_id: 'gal_def_b1', kategori: 'bayan', medya_tipi: 'image', baslik: 'Katlı Kesim & Fön', alt_baslik: 'Saç Kesimi / Yıkama · 45 dk', hizmet_id: 'bayan_sac_kesim', medya_url: '/gallery/bayan-1.jpg', kapak_url: null },
         { oge_id: 'gal_def_b2', kategori: 'bayan', medya_tipi: 'image', baslik: 'Ombre & Balyaj', alt_baslik: 'Ombre / Balyaj · 180 dk', hizmet_id: 'bayan_ombre_balyaj', medya_url: '/gallery/bayan-2.jpg', kapak_url: null },
+        { oge_id: 'gal_def_b3', kategori: 'bayan', medya_tipi: 'image', baslik: 'Keratin & Saç Bakımı', alt_baslik: 'Keratin / Saç Bakımı · 90 dk', hizmet_id: 'bayan_keratin_bakim', medya_url: '/gallery/bayan-3.jpg', kapak_url: null },
+        { oge_id: 'gal_def_b4', kategori: 'bayan', medya_tipi: 'image', baslik: 'Gelin Saçı & Makyaj', alt_baslik: 'Gelin Saçı / Makyaj · 180 dk', hizmet_id: 'bayan_gelin_basi', medya_url: '/gallery/bayan-4.jpg', kapak_url: null },
       ],
       ozet: {
         gerceklesen_ciro: 14850,
@@ -340,6 +344,43 @@
         },
       ],
     };
+    const isTimed = Boolean(window.DemoSession && window.DemoSession.getSession().isTimedDemo);
+    const savedCat = !isTimed && window.DemoSession && window.DemoSession.loadLegacyCatalog
+      ? window.DemoSession.loadLegacyCatalog()
+      : null;
+    if (savedCat) {
+      if (savedCat.isletme_durum) {
+        Object.assign(base.isletme_durum, savedCat.isletme_durum);
+      }
+      if (Array.isArray(savedCat.personeller) && savedCat.personeller.length) {
+        base.personeller = savedCat.personeller;
+        const summaryById = new Map((base.personel_ozeti || []).map((s) => [String(s.calisan_id), s]));
+        base.personel_ozeti = savedCat.personeller.map((p) => {
+          const prev = summaryById.get(String(p.calisan_id));
+          if (prev) {
+            const rate = Number(p.komisyon_orani ?? prev.komisyon_orani ?? 40);
+            const kom = Math.round((prev.ciro * rate) / 100);
+            return { ...prev, komisyon_orani: rate, komisyon_tl: kom, salon_net_tl: prev.ciro - kom };
+          }
+          return {
+            calisan_id: p.calisan_id,
+            calisan_adi: p.calisan_adi,
+            tamamlanan_adet: 0,
+            komisyon_orani: Number(p.komisyon_orani ?? 40),
+            ciro: 0,
+            komisyon_tl: 0,
+            salon_net_tl: 0,
+          };
+        });
+      }
+      if (Array.isArray(savedCat.hizmetler) && savedCat.hizmetler.length) {
+        base.hizmetler = savedCat.hizmetler;
+      }
+      if (Array.isArray(savedCat.galeri)) {
+        base.galeri = savedCat.galeri;
+      }
+    }
+    return base;
   }
 
   let toastTimer = null;
@@ -805,8 +846,17 @@
   }
 
   function persistDemoBase() {
-    if (window.DemoSession && window.DemoSession.getSession().isTimedDemo && state.demoBase) {
+    if (!state.demoBase || !window.DemoSession) return;
+    if (window.DemoSession.getSession().isTimedDemo) {
       state.demoBase = window.DemoSession.saveSandbox(state.demoBase);
+    } else if (IS_DEMO_MODE && window.DemoSession.saveLegacyCatalog) {
+      window.DemoSession.saveLegacyCatalog(state.demoBase);
+    }
+  }
+
+  function notifyLiveSalonChanged() {
+    if (window.DemoSession && window.DemoSession.pingLiveSync) {
+      window.DemoSession.pingLiveSync();
     }
   }
 
@@ -856,6 +906,9 @@
         } else {
           state.data = base;
         }
+      }
+      if (window.DemoSession && window.DemoSession.warmGalleryMedia && Array.isArray(state.data?.galeri)) {
+        await window.DemoSession.warmGalleryMedia(state.data.galeri);
       }
       switchToDashboard();
       renderDashboard();
@@ -1316,11 +1369,19 @@
     el.galleryManageList.innerHTML = filtered
       .map((g) => {
         const isVideo = g.medya_tipi === 'video';
+        const medyaSrc = window.DemoSession && window.DemoSession.resolveMediaUrl
+          ? window.DemoSession.resolveMediaUrl(g.medya_url)
+          : g.medya_url;
+        const kapakSrc = g.kapak_url
+          ? (window.DemoSession && window.DemoSession.resolveMediaUrl
+              ? window.DemoSession.resolveMediaUrl(g.kapak_url)
+              : g.kapak_url)
+          : null;
         const thumbHtml = isVideo
-          ? (g.kapak_url
-              ? `<img src="${escapeHtml(g.kapak_url)}" alt="${escapeHtml(g.baslik)}" loading="lazy" />`
-              : `<video src="${escapeHtml(g.medya_url)}#t=0.1" muted playsinline preload="metadata"></video>`)
-          : `<img src="${escapeHtml(g.medya_url)}" alt="${escapeHtml(g.baslik)}" loading="lazy" />`;
+          ? (kapakSrc
+              ? `<img src="${escapeHtml(kapakSrc)}" alt="${escapeHtml(g.baslik)}" loading="lazy" />`
+              : `<video src="${escapeHtml(medyaSrc)}#t=0.1" muted playsinline preload="metadata"></video>`)
+          : `<img src="${escapeHtml(medyaSrc)}" alt="${escapeHtml(g.baslik)}" loading="lazy" />`;
         return `
           <div class="gallery-manage-card">
             <div class="gallery-manage-thumb">
@@ -1715,6 +1776,7 @@
         if (res.isletme_durum) {
           state.data.isletme_durum = res.isletme_durum;
         }
+        notifyLiveSalonChanged();
         showToast(res.message || 'İşletme durumu güncellendi');
       } catch (err) {
         showToast(err.message || 'İşletme durumu güncellenemedi');
@@ -1813,6 +1875,7 @@
         sure_dakika: Math.round(sureVal),
         aktif: aktifVal,
       });
+      notifyLiveSalonChanged();
       closePriceModal();
       showToast('Hizmet güncellendi');
       await loadReport();
@@ -1883,6 +1946,7 @@
           komisyon_orani,
           panel_yetki,
         });
+        notifyLiveSalonChanged();
         el.addStaffForm.reset();
         if (el.newStaffCommissionInput) el.newStaffCommissionInput.value = '40';
         showToast('Yeni personel eklendi');
@@ -1940,6 +2004,7 @@
             calisan_id: staffId,
             panel_yetki: nextRole,
           });
+          notifyLiveSalonChanged();
           showToast(res.message || 'Personel yetkisi güncellendi');
           await loadReport();
         } catch (err) {
@@ -1979,6 +2044,7 @@
           calisan_id: staffId,
         });
         if (state.selectedStaffId === staffId) state.selectedStaffId = '';
+        notifyLiveSalonChanged();
         showToast(res.message || 'Personel silindi');
         await loadReport();
       } catch (err) {
@@ -2077,29 +2143,47 @@
       const isVideo = state.galleryUploadType === 'video';
 
       if (IS_DEMO_MODE) {
-        let previewUrl = URL.createObjectURL(file);
-        if (!isVideo && window.DemoSession && window.DemoSession.getSession().isTimedDemo) {
+        if (!state.demoBase) state.demoBase = buildDemoPanelData();
+        const ogeId = `demo_gal_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`;
+        let medyaUrl = '';
+        let kapakUrl = null;
+        if (!isVideo) {
+          let imgBlob = file;
+          let fallbackUrl = '';
           try {
             const { bytes, mimeType } = await compressImageToJpeg(file);
-            if (bytes.length <= 450000) {
-              previewUrl = `data:${mimeType};base64,${uint8ArrayToBase64(bytes)}`;
-            }
-          } catch {}
+            imgBlob = new Blob([bytes], { type: mimeType });
+            fallbackUrl = bytes.length <= 450000
+              ? `data:${mimeType};base64,${uint8ArrayToBase64(bytes)}`
+              : URL.createObjectURL(imgBlob);
+          } catch {
+            fallbackUrl = URL.createObjectURL(file);
+          }
+          medyaUrl = window.DemoSession && window.DemoSession.storeDemoMedia
+            ? await window.DemoSession.storeDemoMedia(ogeId, imgBlob, fallbackUrl)
+            : fallbackUrl;
+        } else {
+          const kapakB64 = await extractVideoPosterBase64(file);
+          kapakUrl = kapakB64 ? `data:image/jpeg;base64,${kapakB64}` : null;
+          const fallbackVideoUrl = URL.createObjectURL(file);
+          medyaUrl = window.DemoSession && window.DemoSession.storeDemoMedia
+            ? await window.DemoSession.storeDemoMedia(ogeId, file, fallbackVideoUrl)
+            : fallbackVideoUrl;
         }
         state.demoBase.galeri.unshift({
-          oge_id: `demo_gal_${Date.now().toString(36)}`,
+          oge_id: ogeId,
           kategori,
           medya_tipi: isVideo ? 'video' : 'image',
           baslik,
           alt_baslik,
           hizmet_id: hizmet_id || null,
-          medya_url: previewUrl,
-          kapak_url: null,
+          medya_url: medyaUrl,
+          kapak_url: kapakUrl,
         });
         persistDemoBase();
         el.addGalleryForm.reset();
         clearGalleryPreview();
-        showToast('Galeriye eklendi');
+        showToast(isVideo ? 'Video galeriye eklendi' : 'Fotoğraf galeriye eklendi');
         await loadReport();
         return;
       }
@@ -2178,6 +2262,7 @@
           }
         }
 
+        notifyLiveSalonChanged();
         el.addGalleryForm.reset();
         clearGalleryPreview();
         showToast(isVideo ? 'Video galeriye eklendi' : 'Fotoğraf galeriye eklendi');
@@ -2209,6 +2294,9 @@
 
       if (IS_DEMO_MODE) {
         state.demoBase.galeri = state.demoBase.galeri.filter((g) => g.oge_id !== ogeId);
+        if (window.DemoSession && window.DemoSession.deleteDemoMedia) {
+          window.DemoSession.deleteDemoMedia(ogeId);
+        }
         persistDemoBase();
         showToast('Galeri öğesi silindi');
         await loadReport();
@@ -2222,6 +2310,7 @@
           token: state.token,
           oge_id: ogeId,
         });
+        notifyLiveSalonChanged();
         showToast(res.message || 'Galeri öğesi silindi');
         await loadReport();
       } catch (err) {
@@ -2243,6 +2332,9 @@
       state.selectedStaffId = '';
       state.statusFilter = 'all';
       state.searchQuery = '';
+      if (window.DemoSession && window.DemoSession.clearLegacyCatalog) {
+        window.DemoSession.clearLegacyCatalog();
+      }
       state.demoBase = buildDemoPanelData();
       state.data = state.demoBase;
       if (el.apptSearchInput) el.apptSearchInput.value = '';
@@ -2300,7 +2392,22 @@
       window.addEventListener('focus', () => loadReport());
     } else if (IS_DEMO_MODE) {
       applyPresetDates('today');
-      loadReport();
+      await loadReport();
+      if (window.DemoSession && window.DemoSession.onSync) {
+        window.DemoSession.onSync((ev) => {
+          if (ev && (ev.type === 'legacy_catalog' || ev.type === 'legacy_reset')) {
+            state.demoBase = buildDemoPanelData();
+            loadReport();
+          }
+        });
+      } else {
+        window.addEventListener('storage', (ev) => {
+          if (ev.key === 'mr_demo_legacy_catalog_v1') {
+            state.demoBase = buildDemoPanelData();
+            loadReport();
+          }
+        });
+      }
     } else {
       applyPresetDates('month');
       if (state.token) {
