@@ -191,6 +191,7 @@
       personeller: Array.isArray(demoBase.personeller) ? clone(demoBase.personeller) : null,
       hizmetler: Array.isArray(demoBase.hizmetler) ? clone(demoBase.hizmetler) : null,
       galeri: Array.isArray(demoBase.galeri) ? clone(demoBase.galeri) : null,
+      randevular: Array.isArray(demoBase.randevular) ? clone(demoBase.randevular) : null,
     };
     try {
       global.localStorage.setItem(LEGACY_CATALOG_KEY, JSON.stringify(payload));
@@ -693,8 +694,10 @@
       baslangic_saat: input.baslangic_saat || '10:00',
       bitis_saat: input.bitis_saat || '10:45',
       fiyat_tl: Number(input.fiyat_tl || 0),
-      etkin_durum: 'planlandi',
-      odeme_notu: 'Web demo üzerinden oluşturuldu',
+      etkin_durum: String(input.etkin_durum || 'planlandi'),
+      odeme_notu: input.odeme_notu !== undefined && input.odeme_notu !== null
+        ? String(input.odeme_notu).trim()
+        : 'Web demo üzerinden oluşturuldu',
     };
     sandbox.randevular.unshift(newRow);
     saveSandbox(sandbox);

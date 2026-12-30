@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css?v=20261230d" />
+  <link rel="stylesheet" href="/panel.css?v=20261230f" />
 </head>
 <body>
   <div class="panel-shell">
@@ -99,7 +99,7 @@
           <button type="button" id="openPricesBtn" class="btn-ghost hidden">Hizmetler</button>
           <button type="button" id="openStaffBtn" class="btn-ghost hidden">Personel</button>
           <button type="button" id="openGalleryBtn" class="btn-ghost hidden">Galeri</button>
-          <a id="backToBookingLink" href="/zarif" class="btn-ghost" title="Müşteri Randevu Sayfası">Randevu</a>
+          <button type="button" id="openCreateApptBtn" class="btn-ghost" title="Müşteri adına elle randevu oluştur">+ Randevu</button>
           <button type="button" id="viewModeBtn" class="btn-ghost view-mode-btn" aria-pressed="false" title="Mobil görünüme geç">
             <svg class="view-mode-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
             <span class="view-mode-label">Mobil</span>
@@ -204,6 +204,81 @@
         <div id="appointmentsList" class="appointments-list"></div>
       </div>
     </section>
+
+    <!-- ==================== CREATE APPOINTMENT MODAL ==================== -->
+    <div id="createApptModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="createApptModalTitle">
+      <div class="modal-backdrop" id="createApptModalBackdrop"></div>
+      <div class="modal-sheet modal-sheet-lg">
+        <div class="modal-head">
+          <h3 id="createApptModalTitle">Yeni Randevu Oluştur</h3>
+          <div class="modal-head-right">
+            <a id="backToBookingLink" href="/zarif" class="modal-ext-link" title="Müşteri Online Randevu Ekranı">Müşteri ekranı ↗</a>
+            <button type="button" id="createApptModalClose" class="icon-close" aria-label="Kapat">&times;</button>
+          </div>
+        </div>
+        <div class="manage-scroll-body">
+          <form id="createApptForm" class="stack-form">
+            <div class="manual-section">
+              <span class="field-label">1. Personel (Kuaför)</span>
+              <div id="manualApptStaffChips" class="manual-staff-chips"></div>
+            </div>
+
+            <div class="manual-section">
+              <span class="field-label">2. Hizmet Seçimi <span class="field-opt">(Birden fazla seçilebilir)</span></span>
+              <div id="manualApptServicesGrid" class="manual-services-grid"></div>
+              <div id="manualApptServiceSummary" class="manual-service-summary">Lütfen en az bir hizmet seçin</div>
+            </div>
+
+            <div class="manual-section">
+              <span class="field-label">3. Zaman</span>
+              <div class="upload-type-tabs" id="manualApptTimeModeTabs" role="tablist" aria-label="Randevu Zaman Türü">
+                <button type="button" class="upload-type-btn active" data-mode="scheduled" role="tab" aria-selected="true">📅 Tarih &amp; Saat Seç</button>
+                <button type="button" class="upload-type-btn" data-mode="immediate" role="tab" aria-selected="false">⚡ Şu An Başlat (Kapı)</button>
+              </div>
+
+              <div id="manualApptScheduledBox" class="manual-time-box">
+                <div class="manual-date-row">
+                  <input type="date" id="manualApptDateInput" class="field-input sm" />
+                  <button type="button" class="manual-day-pill" data-day-offset="0">Bugün</button>
+                  <button type="button" class="manual-day-pill" data-day-offset="1">Yarın</button>
+                </div>
+                <div id="manualApptSlotsGrid" class="manual-slots-grid"></div>
+              </div>
+
+              <div id="manualApptImmediateBox" class="manual-time-box hidden">
+                <div id="manualApptImmediateStatus" class="manual-immediate-status">Uygunluk kontrol ediliyor...</div>
+              </div>
+            </div>
+
+            <div class="manual-section">
+              <span class="field-label">4. Müşteri Bilgileri</span>
+              <div class="manage-grid-2">
+                <label class="manage-field">
+                  <span class="field-label">Müşteri Adı Soyadı</span>
+                  <input id="manualApptNameInput" type="text" maxlength="80" class="field-input sm" placeholder="Örn: Ahmet Yılmaz" required />
+                </label>
+                <label class="manage-field">
+                  <span class="field-label">WhatsApp Telefonu <span class="field-opt">(İsteğe bağlı)</span></span>
+                  <input id="manualApptPhoneInput" type="tel" inputmode="tel" maxlength="18" class="field-input sm" placeholder="05XX XXX XX XX" />
+                </label>
+              </div>
+              <div class="modal-note">Telefon girilirse müşteriye otomatik WhatsApp onay ve 1 saat kala hatırlatma gönderilir; boş bırakılırsa doğrudan takvime işlenir.</div>
+              <label class="manage-field">
+                <span class="field-label">Not <span class="field-opt">(İsteğe bağlı)</span></span>
+                <input id="manualApptNoteInput" type="text" maxlength="250" class="field-input sm" placeholder="Örn: Telefonla aradı / Kapı müşterisi" />
+              </label>
+            </div>
+
+            <div id="createApptModalError" class="alert-error hidden"></div>
+
+            <div class="modal-actions">
+              <button type="button" id="createApptCancelBtn" class="btn-ghost">Vazgeç</button>
+              <button type="submit" id="createApptSaveBtn" class="btn-primary sm">✓ Randevuyu Oluştur</button>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
 
     <!-- ==================== APPOINTMENT EDIT MODAL ==================== -->
     <div id="editModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
@@ -466,7 +541,7 @@
     </div>
   </div>
 
-  <script src="/demo-session.js?v=20261230b"></script>
-  <script src="/panel.js?v=20261230e"></script>
+  <script src="/demo-session.js?v=20261230f"></script>
+  <script src="/panel.js?v=20261230f"></script>
 </body>
 </html>

@@ -654,6 +654,18 @@
         const startM = timeToMins(lbl);
         busyRanges.push([startM, startM + 30]);
       });
+      const legacyCatalog = window.DemoSession && window.DemoSession.loadLegacyCatalog
+        ? window.DemoSession.loadLegacyCatalog()
+        : null;
+      if (legacyCatalog && Array.isArray(legacyCatalog.randevular)) {
+        legacyCatalog.randevular.forEach((a) => {
+          if (a.tarih !== dateIso || String(a.calisan_id) !== String(staffId)) return;
+          if (!['planlandi', 'basladi', 'tamamlandi'].includes(a.etkin_durum)) return;
+          const startM = timeToMins(a.baslangic_saat);
+          const endM = a.bitis_saat ? timeToMins(a.bitis_saat) : startM + 30;
+          busyRanges.push([startM, endM]);
+        });
+      }
     }
 
     const slots = [];
