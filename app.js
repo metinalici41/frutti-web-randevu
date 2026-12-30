@@ -1577,6 +1577,8 @@
           baslangic: state.selectedSlot.baslangic,
           musteri_adi: name,
           musteri_telefon: phone90,
+          kvkk_onay: Boolean(consent),
+          kvkk_versiyon: 'web_v1_2026',
         }),
       });
       const data = await res.json();

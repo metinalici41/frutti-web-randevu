@@ -309,10 +309,10 @@
         durum_override: null,
       },
       personeller: [
-        { calisan_id: 'metin_001', calisan_adi: 'Metin', kategori: 'erkek', unvan: 'Bay Kuaförü', telefon: '905397851188', yetki: 'yonetici', komisyon_orani: 40 },
-        { calisan_id: 'kerem_001', calisan_adi: 'Kerem', kategori: 'erkek', unvan: 'Bay Kuaförü', telefon: '905320001122', yetki: 'calisan', komisyon_orani: 40 },
-        { calisan_id: 'elif_001', calisan_adi: 'Elif', kategori: 'bayan', unvan: 'Bayan Kuaförü', telefon: '905315464120', yetki: 'calisan', komisyon_orani: 40 },
-        { calisan_id: 'selin_001', calisan_adi: 'Selin', kategori: 'bayan', unvan: 'Bayan Kuaförü', telefon: '905330002233', yetki: 'calisan', komisyon_orani: 40 },
+        { calisan_id: 'metin_001', calisan_adi: 'Metin', kategori: 'erkek', unvan: 'Bay Kuaförü', telefon: '', yetki: 'yonetici', komisyon_orani: 40 },
+        { calisan_id: 'kerem_001', calisan_adi: 'Kerem', kategori: 'erkek', unvan: 'Bay Kuaförü', telefon: '', yetki: 'calisan', komisyon_orani: 40 },
+        { calisan_id: 'elif_001', calisan_adi: 'Elif', kategori: 'bayan', unvan: 'Bayan Kuaförü', telefon: '', yetki: 'calisan', komisyon_orani: 40 },
+        { calisan_id: 'selin_001', calisan_adi: 'Selin', kategori: 'bayan', unvan: 'Bayan Kuaförü', telefon: '', yetki: 'calisan', komisyon_orani: 40 },
       ],
       galeri: [
         { oge_id: 'gal_def_e1', kategori: 'erkek', medya_tipi: 'image', baslik: 'Modern Fade & Kesim', alt_baslik: 'Saç Kesimi · 45 dk', hizmet_id: 'sac_tirasi', medya_url: '/gallery/erkek-1.jpg', kapak_url: null },

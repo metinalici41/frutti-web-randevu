@@ -28,10 +28,10 @@
   ];
 
   var DEFAULT_STAFF = [
-    { calisan_id: 'metin_001', calisan_adi: 'Metin', kategori: 'erkek', unvan: 'Bay Kuaförü', kisaltma: 'MT', telefon: '905397851188', yetki: 'yonetici', komisyon_orani: 40, aktif_izin: null, izinler: [] },
-    { calisan_id: 'kerem_001', calisan_adi: 'Kerem', kategori: 'erkek', unvan: 'Bay Kuaförü', kisaltma: 'KR', telefon: '905320001122', yetki: 'calisan', komisyon_orani: 40, aktif_izin: null, izinler: [] },
-    { calisan_id: 'elif_001', calisan_adi: 'Elif', kategori: 'bayan', unvan: 'Bayan Kuaförü', kisaltma: 'EL', telefon: '905315464120', yetki: 'calisan', komisyon_orani: 40, aktif_izin: null, izinler: [] },
-    { calisan_id: 'selin_001', calisan_adi: 'Selin', kategori: 'bayan', unvan: 'Bayan Kuaförü', kisaltma: 'SL', telefon: '905330002233', yetki: 'calisan', komisyon_orani: 40, aktif_izin: null, izinler: [] },
+    { calisan_id: 'metin_001', calisan_adi: 'Metin', kategori: 'erkek', unvan: 'Bay Kuaförü', kisaltma: 'MT', telefon: '', yetki: 'yonetici', komisyon_orani: 40, aktif_izin: null, izinler: [] },
+    { calisan_id: 'kerem_001', calisan_adi: 'Kerem', kategori: 'erkek', unvan: 'Bay Kuaförü', kisaltma: 'KR', telefon: '', yetki: 'calisan', komisyon_orani: 40, aktif_izin: null, izinler: [] },
+    { calisan_id: 'elif_001', calisan_adi: 'Elif', kategori: 'bayan', unvan: 'Bayan Kuaförü', kisaltma: 'EL', telefon: '', yetki: 'calisan', komisyon_orani: 40, aktif_izin: null, izinler: [] },
+    { calisan_id: 'selin_001', calisan_adi: 'Selin', kategori: 'bayan', unvan: 'Bayan Kuaförü', kisaltma: 'SL', telefon: '', yetki: 'calisan', komisyon_orani: 40, aktif_izin: null, izinler: [] },
   ];
 
   var DEFAULT_GALLERY = [
