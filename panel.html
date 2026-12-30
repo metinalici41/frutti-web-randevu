@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css?v=20261230f" />
+  <link rel="stylesheet" href="/panel.css?v=20261230g" />
 </head>
 <body>
   <div class="panel-shell">
@@ -230,23 +230,19 @@
             </div>
 
             <div class="manual-section">
-              <span class="field-label">3. Zaman</span>
-              <div class="upload-type-tabs" id="manualApptTimeModeTabs" role="tablist" aria-label="Randevu Zaman Türü">
-                <button type="button" class="upload-type-btn active" data-mode="scheduled" role="tab" aria-selected="true">📅 Tarih &amp; Saat Seç</button>
-                <button type="button" class="upload-type-btn" data-mode="immediate" role="tab" aria-selected="false">⚡ Şu An Başlat (Kapı)</button>
-              </div>
-
+              <span class="field-label">3. Tarih &amp; Saat</span>
               <div id="manualApptScheduledBox" class="manual-time-box">
                 <div class="manual-date-row">
-                  <input type="date" id="manualApptDateInput" class="field-input sm" />
-                  <button type="button" class="manual-day-pill" data-day-offset="0">Bugün</button>
-                  <button type="button" class="manual-day-pill" data-day-offset="1">Yarın</button>
+                  <input type="date" id="manualApptDateInput" class="field-input sm" aria-label="Randevu Tarihi" />
+                  <button type="button" id="manualApptTimeBtn" class="manual-time-trigger" aria-expanded="false">
+                    <span class="manual-time-trigger-left">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg>
+                      <span id="manualApptTimeBtnLabel">Saat Seç</span>
+                    </span>
+                    <svg class="manual-time-chevron" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
                 </div>
-                <div id="manualApptSlotsGrid" class="manual-slots-grid"></div>
-              </div>
-
-              <div id="manualApptImmediateBox" class="manual-time-box hidden">
-                <div id="manualApptImmediateStatus" class="manual-immediate-status">Uygunluk kontrol ediliyor...</div>
+                <div id="manualApptSlotsGrid" class="manual-slots-grid hidden"></div>
               </div>
             </div>
 
@@ -542,6 +538,6 @@
   </div>
 
   <script src="/demo-session.js?v=20261230f"></script>
-  <script src="/panel.js?v=20261230f"></script>
+  <script src="/panel.js?v=20261230g"></script>
 </body>
 </html>

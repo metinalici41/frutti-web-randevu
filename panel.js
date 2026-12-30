@@ -31,7 +31,7 @@
     manualAppt: {
       staffId: '',
       serviceIds: [],
-      timeMode: 'scheduled',
+      slotsOpen: false,
       dateIso: '',
       slots: [],
       selectedSlot: null,
@@ -168,12 +168,11 @@
     manualApptStaffChips: document.getElementById('manualApptStaffChips'),
     manualApptServicesGrid: document.getElementById('manualApptServicesGrid'),
     manualApptServiceSummary: document.getElementById('manualApptServiceSummary'),
-    manualApptTimeModeTabs: document.getElementById('manualApptTimeModeTabs'),
     manualApptScheduledBox: document.getElementById('manualApptScheduledBox'),
     manualApptDateInput: document.getElementById('manualApptDateInput'),
+    manualApptTimeBtn: document.getElementById('manualApptTimeBtn'),
+    manualApptTimeBtnLabel: document.getElementById('manualApptTimeBtnLabel'),
     manualApptSlotsGrid: document.getElementById('manualApptSlotsGrid'),
-    manualApptImmediateBox: document.getElementById('manualApptImmediateBox'),
-    manualApptImmediateStatus: document.getElementById('manualApptImmediateStatus'),
     manualApptNameInput: document.getElementById('manualApptNameInput'),
     manualApptPhoneInput: document.getElementById('manualApptPhoneInput'),
     manualApptNoteInput: document.getElementById('manualApptNoteInput'),
@@ -1131,12 +1130,6 @@
     };
   }
 
-  function addDaysToIso(baseIso, offsetDays) {
-    const [y, m, d] = String(baseIso || '').split('-').map(Number);
-    const dt = new Date(Date.UTC(y || 2026, (m || 1) - 1, (d || 1) + Number(offsetDays || 0)));
-    return dt.toISOString().slice(0, 10);
-  }
-
   function timeToMins(hhmm) {
     const parts = String(hhmm || '00:00').split(':');
     return (Number(parts[0]) || 0) * 60 + (Number(parts[1]) || 0);
@@ -1284,15 +1277,32 @@
     }
   }
 
-  function updateManualDayPills() {
-    if (!el.manualApptScheduledBox) return;
-    const todayIso = getIstanbulNowFull().dateIso;
-    const tomorrowIso = addDaysToIso(todayIso, 1);
-    el.manualApptScheduledBox.querySelectorAll('.manual-day-pill').forEach((btn) => {
-      const offset = Number(btn.dataset.dayOffset || 0);
-      const targetIso = offset === 0 ? todayIso : tomorrowIso;
-      btn.classList.toggle('active', state.manualAppt.dateIso === targetIso);
-    });
+  function updateManualTimeBtn() {
+    if (!el.manualApptTimeBtn) return;
+    const ma = state.manualAppt;
+    const hasSlot = Boolean(ma.selectedSlot && ma.selectedSlot.saat);
+    el.manualApptTimeBtn.classList.toggle('is-open', Boolean(ma.slotsOpen));
+    el.manualApptTimeBtn.classList.toggle('has-value', hasSlot);
+    el.manualApptTimeBtn.setAttribute('aria-expanded', String(Boolean(ma.slotsOpen)));
+    if (el.manualApptTimeBtnLabel) {
+      if (hasSlot) {
+        el.manualApptTimeBtnLabel.textContent = ma.selectedSlot.bitis_saat
+          ? `${ma.selectedSlot.saat} – ${ma.selectedSlot.bitis_saat}`
+          : ma.selectedSlot.saat;
+      } else if (ma.slotsLoading) {
+        el.manualApptTimeBtnLabel.textContent = 'Kontrol ediliyor...';
+      } else {
+        el.manualApptTimeBtnLabel.textContent = 'Saat Seç';
+      }
+    }
+  }
+
+  function setManualSlotsOpen(open) {
+    state.manualAppt.slotsOpen = Boolean(open);
+    if (el.manualApptSlotsGrid) {
+      el.manualApptSlotsGrid.classList.toggle('hidden', !state.manualAppt.slotsOpen);
+    }
+    updateManualTimeBtn();
   }
 
   function getActiveAppointmentsForManualCheck() {
@@ -1302,76 +1312,40 @@
     return src.filter((r) => ['planlandi', 'basladi', 'tamamlandi'].includes(r.etkin_durum));
   }
 
-  function renderManualImmediateStatus() {
-    if (!el.manualApptImmediateStatus) return;
-    const ma = state.manualAppt;
-    const staff = getManualSelectedStaff();
-    const summary = getManualSelectedServicesSummary();
-    el.manualApptImmediateStatus.className = 'manual-immediate-status';
-
-    if (!staff) {
-      el.manualApptImmediateStatus.textContent = 'Lütfen önce personel seçin.';
-      return;
-    }
-    if (summary.selected.length === 0) {
-      el.manualApptImmediateStatus.textContent = 'Şu an başlatmak için önce en az bir hizmet seçin.';
-      return;
-    }
-
-    const durum = state.data?.isletme_durum || {};
-    if (durum.durum_override === 'kapali') {
-      el.manualApptImmediateStatus.classList.add('busy');
-      el.manualApptImmediateStatus.textContent = 'İşletme bugün için kapalı olarak işaretlenmiş. Kayıt öncesi işletmeyi açın veya başka bir tarih seçin.';
-      return;
-    }
-
-    const nowIst = getIstanbulNowFull();
-    const startMins = nowIst.totalMins;
-    const endMins = startMins + summary.totalDuration;
-    const startLabel = formatMinutesToHHMM(startMins);
-    const endLabel = formatMinutesToHHMM(endMins);
-
-    const conflicts = getActiveAppointmentsForManualCheck().filter((a) => {
-      if (a.tarih !== nowIst.dateIso || String(a.calisan_id) !== String(staff.calisan_id)) return false;
-      const aStart = timeToMins(a.baslangic_saat);
-      const aEnd = a.bitis_saat ? timeToMins(a.bitis_saat) : aStart + 30;
-      return startMins < aEnd && endMins > aStart;
-    });
-
-    if (conflicts.length > 0) {
-      const c = conflicts[0];
-      el.manualApptImmediateStatus.classList.add('busy');
-      el.manualApptImmediateStatus.textContent = `${staff.calisan_adi} şu an dolu (${c.baslangic_saat}–${c.bitis_saat} · ${c.musteri_adi}). Tarih & Saat sekmesinden müsait saat seçebilirsiniz.`;
-      return;
-    }
-
-    el.manualApptImmediateStatus.classList.add('ok');
-    el.manualApptImmediateStatus.textContent = `⚡ Hemen başlatılabilir · ${startLabel} – ${endLabel} (${summary.totalDuration} dk) · ${staff.calisan_adi} için kapı kaydı olarak işlenir.`;
-  }
-
   function renderManualSlotsGrid() {
     if (!el.manualApptSlotsGrid) return;
     const ma = state.manualAppt;
     const summary = getManualSelectedServicesSummary();
     if (summary.selected.length === 0) {
+      ma.selectedSlot = null;
       el.manualApptSlotsGrid.innerHTML = '<div class="manual-slot-empty">Uygun saatleri görmek için önce en az bir hizmet seçin.</div>';
+      updateManualTimeBtn();
       return;
     }
     if (ma.slotsLoading) {
       el.manualApptSlotsGrid.innerHTML = '<div class="manual-slot-empty">Uygun saatler kontrol ediliyor...</div>';
+      updateManualTimeBtn();
       return;
     }
     if (ma.slotsError) {
+      ma.selectedSlot = null;
       el.manualApptSlotsGrid.innerHTML = `<div class="manual-slot-empty">${escapeHtml(ma.slotsError)}</div>`;
+      updateManualTimeBtn();
       return;
     }
     const openSlots = ma.slots.filter((s) => s.uygun);
     if (ma.slots.length === 0 || openSlots.length === 0) {
-      el.manualApptSlotsGrid.innerHTML = '<div class="manual-slot-empty">Bu gün için uygun saat kalmadı. Başka bir tarih veya personel seçebilirsiniz.</div>';
+      ma.selectedSlot = null;
+      const isToday = ma.dateIso === getIstanbulNowFull().dateIso;
+      const emptyMsg = isToday
+        ? 'Bugün için uygun saat kalmadı. Soldan ileri bir tarih seçebilirsiniz.'
+        : 'Bu gün için uygun saat kalmadı. Başka bir tarih veya personel seçebilirsiniz.';
+      el.manualApptSlotsGrid.innerHTML = `<div class="manual-slot-empty">${emptyMsg}</div>`;
+      updateManualTimeBtn();
       return;
     }
-    if (ma.selectedSlot && !ma.slots.some((s) => s.saat === ma.selectedSlot.saat && s.uygun)) {
-      ma.selectedSlot = null;
+    if (ma.selectedSlot) {
+      ma.selectedSlot = ma.slots.find((s) => s.saat === ma.selectedSlot.saat && s.uygun) || null;
     }
     el.manualApptSlotsGrid.innerHTML = ma.slots
       .map((slot) => {
@@ -1379,6 +1353,7 @@
         return `<button type="button" class="manual-slot-btn${selected ? ' selected' : ''}" data-slot="${escapeHtml(slot.saat)}" ${slot.uygun ? '' : 'disabled'}>${escapeHtml(slot.saat)}</button>`;
       })
       .join('');
+    updateManualTimeBtn();
   }
 
   async function loadManualApptSlots() {
@@ -1476,25 +1451,6 @@
     }
   }
 
-  function setManualTimeMode(mode) {
-    const next = mode === 'immediate' ? 'immediate' : 'scheduled';
-    state.manualAppt.timeMode = next;
-    if (el.manualApptTimeModeTabs) {
-      el.manualApptTimeModeTabs.querySelectorAll('.upload-type-btn').forEach((btn) => {
-        const active = btn.dataset.mode === next;
-        btn.classList.toggle('active', active);
-        btn.setAttribute('aria-selected', String(active));
-      });
-    }
-    if (el.manualApptScheduledBox) el.manualApptScheduledBox.classList.toggle('hidden', next !== 'scheduled');
-    if (el.manualApptImmediateBox) el.manualApptImmediateBox.classList.toggle('hidden', next !== 'immediate');
-    if (next === 'immediate') {
-      renderManualImmediateStatus();
-    } else {
-      loadManualApptSlots();
-    }
-  }
-
   function openCreateApptModal() {
     if (!state.data || !el.createApptModal) return;
     const nowIst = getIstanbulNowFull();
@@ -1506,7 +1462,7 @@
     state.manualAppt = {
       staffId: preferredStaffId,
       serviceIds: [],
-      timeMode: 'scheduled',
+      slotsOpen: false,
       dateIso: nowIst.dateIso,
       slots: [],
       selectedSlot: null,
@@ -1535,8 +1491,8 @@
       state.manualAppt.serviceIds = [visibleServices[0].hizmet_id];
     }
     renderManualServicesGrid();
-    updateManualDayPills();
-    setManualTimeMode('scheduled');
+    setManualSlotsOpen(false);
+    loadManualApptSlots();
 
     el.createApptModal.classList.remove('hidden');
   }
@@ -2583,7 +2539,6 @@
       const nextId = chip.dataset.staffId || '';
       if (!nextId || nextId === state.manualAppt.staffId) return;
       state.manualAppt.staffId = nextId;
-      state.manualAppt.selectedSlot = null;
       renderManualStaffChips();
       renderManualServicesGrid();
       const vis = getManualVisibleServices();
@@ -2591,8 +2546,7 @@
         state.manualAppt.serviceIds = [vis[0].hizmet_id];
         renderManualServicesGrid();
       }
-      if (state.manualAppt.timeMode === 'immediate') renderManualImmediateStatus();
-      else loadManualApptSlots();
+      loadManualApptSlots();
     });
   }
   if (el.manualApptServicesGrid) {
@@ -2612,17 +2566,16 @@
           showToast('Paket kapsamı nedeniyle çakışan hizmet değiştirildi');
         }
       }
-      state.manualAppt.selectedSlot = null;
+      if (state.manualAppt.serviceIds.length === 0) {
+        state.manualAppt.selectedSlot = null;
+      }
       renderManualServicesGrid();
-      if (state.manualAppt.timeMode === 'immediate') renderManualImmediateStatus();
-      else loadManualApptSlots();
+      loadManualApptSlots();
     });
   }
-  if (el.manualApptTimeModeTabs) {
-    el.manualApptTimeModeTabs.addEventListener('click', (e) => {
-      const btn = e.target.closest('.upload-type-btn');
-      if (!btn) return;
-      setManualTimeMode(btn.dataset.mode);
+  if (el.manualApptTimeBtn) {
+    el.manualApptTimeBtn.addEventListener('click', () => {
+      setManualSlotsOpen(!state.manualAppt.slotsOpen);
     });
   }
   if (el.manualApptDateInput) {
@@ -2631,20 +2584,7 @@
       if (!val) return;
       state.manualAppt.dateIso = val;
       state.manualAppt.selectedSlot = null;
-      updateManualDayPills();
-      loadManualApptSlots();
-    });
-  }
-  if (el.manualApptScheduledBox) {
-    el.manualApptScheduledBox.addEventListener('click', (e) => {
-      const pill = e.target.closest('.manual-day-pill');
-      if (!pill) return;
-      const offset = Number(pill.dataset.dayOffset || 0);
-      const nextIso = addDaysToIso(getIstanbulNowFull().dateIso, offset);
-      state.manualAppt.dateIso = nextIso;
-      state.manualAppt.selectedSlot = null;
-      if (el.manualApptDateInput) el.manualApptDateInput.value = nextIso;
-      updateManualDayPills();
+      setManualSlotsOpen(true);
       loadManualApptSlots();
     });
   }
@@ -2658,6 +2598,7 @@
       state.manualAppt.selectedSlot = found;
       setCreateApptError('');
       renderManualSlotsGrid();
+      setManualSlotsOpen(false);
     });
   }
   if (el.manualApptPhoneInput) {
@@ -2674,7 +2615,6 @@
 
       const staff = getManualSelectedStaff();
       const summary = getManualSelectedServicesSummary();
-      const isImmediate = ma.timeMode === 'immediate';
       const musteriAdi = (el.manualApptNameInput?.value || '').trim();
       const phoneCheck = normalizeManualPhone(el.manualApptPhoneInput?.value || '');
       const odemeNotu = (el.manualApptNoteInput?.value || '').trim();
@@ -2687,8 +2627,10 @@
         setCreateApptError('Lütfen en az bir hizmet seçin.');
         return;
       }
-      if (!isImmediate && (!ma.dateIso || !ma.selectedSlot)) {
-        setCreateApptError('Lütfen tarih ve uygun bir saat seçin.');
+      if (!ma.dateIso || !ma.selectedSlot) {
+        setCreateApptError('Lütfen uygun bir saat seçin.');
+        setManualSlotsOpen(true);
+        if (el.manualApptTimeBtn) el.manualApptTimeBtn.focus();
         return;
       }
       if (musteriAdi.length < 2) {
@@ -2702,36 +2644,12 @@
         return;
       }
 
-      const nowIst = getIstanbulNowFull();
-      const bookedDate = isImmediate ? nowIst.dateIso : ma.dateIso;
-      const startHHMM = isImmediate ? formatMinutesToHHMM(nowIst.totalMins) : ma.selectedSlot.saat;
-      const endHHMM = isImmediate
-        ? formatMinutesToHHMM(nowIst.totalMins + summary.totalDuration)
-        : (ma.selectedSlot.bitis_saat || formatMinutesToHHMM(timeToMins(startHHMM) + summary.totalDuration));
+      const bookedDate = ma.dateIso;
+      const startHHMM = ma.selectedSlot.saat;
+      const endHHMM = ma.selectedSlot.bitis_saat || formatMinutesToHHMM(timeToMins(startHHMM) + summary.totalDuration);
 
       if (IS_DEMO_MODE) {
         const isTimed = Boolean(window.DemoSession && window.DemoSession.getSession().isTimedDemo);
-        if (isImmediate) {
-          const durum = state.data?.isletme_durum || {};
-          if (durum.durum_override === 'kapali') {
-            setCreateApptError('İşletme bugün için kapalı görünüyor.');
-            return;
-          }
-          const startM = nowIst.totalMins;
-          const endM = startM + summary.totalDuration;
-          const conflict = getActiveAppointmentsForManualCheck().find((a) => {
-            if (a.tarih !== nowIst.dateIso || String(a.calisan_id) !== String(staff.calisan_id)) return false;
-            const aS = timeToMins(a.baslangic_saat);
-            const aE = a.bitis_saat ? timeToMins(a.bitis_saat) : aS + 30;
-            return startM < aE && endM > aS;
-          });
-          if (conflict) {
-            setCreateApptError(`${staff.calisan_adi} şu an dolu (${conflict.baslangic_saat}–${conflict.bitis_saat}).`);
-            renderManualImmediateStatus();
-            return;
-          }
-        }
-
         if (isTimed && window.DemoSession && window.DemoSession.addAppointment) {
           window.DemoSession.addAppointment({
             musteri_adi: musteriAdi,
@@ -2749,8 +2667,8 @@
             baslangic_saat: startHHMM,
             bitis_saat: endHHMM,
             fiyat_tl: summary.totalPrice,
-            etkin_durum: isImmediate ? 'basladi' : 'planlandi',
-            odeme_notu: odemeNotu || (isImmediate ? 'Panel kapı kaydı' : 'Panel manuel kayıt'),
+            etkin_durum: 'planlandi',
+            odeme_notu: odemeNotu || 'Panel manuel kayıt',
           });
         } else {
           if (!state.demoBase) state.demoBase = buildDemoPanelData();
@@ -2766,8 +2684,8 @@
             baslangic_saat: startHHMM,
             bitis_saat: endHHMM,
             fiyat_tl: summary.totalPrice,
-            etkin_durum: isImmediate ? 'basladi' : 'planlandi',
-            odeme_notu: odemeNotu || (isImmediate ? 'Panel kapı kaydı' : 'Panel manuel kayıt'),
+            etkin_durum: 'planlandi',
+            odeme_notu: odemeNotu || 'Panel manuel kayıt',
           };
           state.demoBase.randevular.unshift(newAppt);
           state.demoBase.ozet.bekleyen_ciro = Number(state.demoBase.ozet.bekleyen_ciro || 0) + summary.totalPrice;
@@ -2803,8 +2721,8 @@
           token: state.token,
           calisan_id: staff.calisan_id,
           hizmet_ids: summary.selected.map((s) => s.hizmet_id),
-          hemen: isImmediate,
-          baslangic: isImmediate ? '' : ma.selectedSlot.baslangic,
+          hemen: false,
+          baslangic: ma.selectedSlot.baslangic,
           musteri_adi: musteriAdi,
           musteri_telefon: phoneCheck.value,
           odeme_notu: odemeNotu,
@@ -2834,8 +2752,8 @@
         }
         setCreateApptError(err.message || 'Randevu oluşturulamadı.');
         if (err.status === 409) {
-          if (isImmediate) renderManualImmediateStatus();
-          else loadManualApptSlots();
+          setManualSlotsOpen(true);
+          loadManualApptSlots();
         }
       } finally {
         ma.saving = false;
