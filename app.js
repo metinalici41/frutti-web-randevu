@@ -861,6 +861,8 @@
       if (isVideo) {
         el.lightboxVideo.src = item.medyaUrl;
         el.lightboxVideo.classList.remove('hidden');
+        const playPromise = el.lightboxVideo.play();
+        if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
       } else {
         el.lightboxVideo.removeAttribute('src');
         el.lightboxVideo.load();

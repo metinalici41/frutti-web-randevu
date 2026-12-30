@@ -47,20 +47,20 @@
       ],
     },
     video: {
-      title: 'Video Yükleme Kriterleri',
+      title: 'Telefon Videosu Yükleme Kriterleri',
       fileLabel: 'Video Dosyası Seç',
-      accept: 'video/mp4,video/webm,video/quicktime',
-      maxBytes: 40 * 1024 * 1024,
-      minDuration: 3,
-      maxDuration: 60,
-      minSide: 480,
-      minRatio: 0.45,
-      maxRatio: 1.9,
+      accept: 'video/*,.mp4,.mov,.webm,.m4v,.3gp',
+      maxBytes: 100 * 1024 * 1024,
+      minDuration: 1,
+      maxDuration: 90,
+      minSide: 360,
+      minRatio: 0.35,
+      maxRatio: 2.4,
       rules: [
-        { key: 'format', label: 'Format', expected: 'MP4, WEBM veya MOV' },
-        { key: 'size', label: 'Dosya Boyutu', expected: 'En fazla 40 MB' },
-        { key: 'duration', label: 'Video Süresi', expected: '3 – 60 saniye arası' },
-        { key: 'resolution', label: 'Çözünürlük & Oran', expected: 'Kısa kenar ≥ 480 px, 9:16 veya 4:5 dikey' },
+        { key: 'format', label: 'Format', expected: 'Telefon videosu (MP4, MOV, WEBM, M4V)' },
+        { key: 'size', label: 'Dosya Boyutu', expected: 'En fazla 100 MB (parçalı hızlı yükleme)' },
+        { key: 'duration', label: 'Video Süresi', expected: '1 – 90 saniye arası' },
+        { key: 'resolution', label: 'Kadraj', expected: '9:16 dikey telefon çekimi önerilir (≥ 360p)' },
       ],
     },
   };
@@ -92,6 +92,7 @@
     openPricesBtn: document.getElementById('openPricesBtn'),
     openStaffBtn: document.getElementById('openStaffBtn'),
     openGalleryBtn: document.getElementById('openGalleryBtn'),
+    quickVideoBtn: document.getElementById('quickVideoBtn'),
     openStaffFromCardBtn: document.getElementById('openStaffFromCardBtn'),
 
     presetRow: document.getElementById('presetRow'),
@@ -188,7 +189,26 @@
     newGalleryCategorySelect: document.getElementById('newGalleryCategorySelect'),
     newGalleryServiceSelect: document.getElementById('newGalleryServiceSelect'),
     newGalleryFileLabel: document.getElementById('newGalleryFileLabel'),
+    newGalleryCameraInput: document.getElementById('newGalleryCameraInput'),
     newGalleryFileInput: document.getElementById('newGalleryFileInput'),
+    openCameraCaptureBtn: document.getElementById('openCameraCaptureBtn'),
+    openGalleryPickerBtn: document.getElementById('openGalleryPickerBtn'),
+    cameraCaptureIcon: document.getElementById('cameraCaptureIcon'),
+    cameraCaptureTitle: document.getElementById('cameraCaptureTitle'),
+    cameraCaptureSub: document.getElementById('cameraCaptureSub'),
+    galleryPickerSub: document.getElementById('galleryPickerSub'),
+    openInlineRecorderBtn: document.getElementById('openInlineRecorderBtn'),
+    liveCameraBox: document.getElementById('liveCameraBox'),
+    liveCameraVideo: document.getElementById('liveCameraVideo'),
+    liveCameraTimer: document.getElementById('liveCameraTimer'),
+    liveCameraAudioBtn: document.getElementById('liveCameraAudioBtn'),
+    liveCameraFlipBtn: document.getElementById('liveCameraFlipBtn'),
+    liveCameraCloseBtn: document.getElementById('liveCameraCloseBtn'),
+    liveCameraShutterBtn: document.getElementById('liveCameraShutterBtn'),
+    liveCameraHint: document.getElementById('liveCameraHint'),
+    galleryUploadProgressWrap: document.getElementById('galleryUploadProgressWrap'),
+    galleryUploadProgressBar: document.getElementById('galleryUploadProgressBar'),
+    galleryUploadProgressText: document.getElementById('galleryUploadProgressText'),
     newGalleryPreviewWrap: document.getElementById('newGalleryPreviewWrap'),
     newGalleryPreviewImg: document.getElementById('newGalleryPreviewImg'),
     newGalleryPreviewVideo: document.getElementById('newGalleryPreviewVideo'),
@@ -1150,6 +1170,272 @@
 
   let previewObjectUrl = null;
   let galleryInspectSeq = 0;
+  const IS_MOBILE_OS = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+  let liveCamStream = null;
+  let liveCamRecorder = null;
+  let liveCamChunks = [];
+  let liveCamTimerId = null;
+  let liveCamStartMs = 0;
+  let liveCamFacing = 'environment';
+  let liveCamAudio = false;
+  let liveCamWakeLock = null;
+
+  function formatRecTime(sec) {
+    const s = Math.max(0, Math.floor(sec || 0));
+    const m = Math.floor(s / 60);
+    const r = s % 60;
+    return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+  }
+
+  async function acquireScreenWakeLock() {
+    try {
+      if (navigator.wakeLock && typeof navigator.wakeLock.request === 'function') {
+        return await navigator.wakeLock.request('screen');
+      }
+    } catch {}
+    return null;
+  }
+
+  function releaseScreenWakeLock(lockObj) {
+    try {
+      if (lockObj && typeof lockObj.release === 'function') lockObj.release();
+    } catch {}
+  }
+
+  function setGalleryUploadProgress(pct, text) {
+    if (!el.galleryUploadProgressWrap) return;
+    if (pct === null || pct === undefined) {
+      el.galleryUploadProgressWrap.classList.add('hidden');
+      if (el.galleryUploadProgressBar) el.galleryUploadProgressBar.style.width = '0%';
+      return;
+    }
+    const clamped = Math.max(0, Math.min(100, Math.round(pct)));
+    el.galleryUploadProgressWrap.classList.remove('hidden');
+    if (el.galleryUploadProgressBar) el.galleryUploadProgressBar.style.width = `${clamped}%`;
+    if (el.galleryUploadProgressText) el.galleryUploadProgressText.textContent = text || `Yükleniyor %${clamped}...`;
+  }
+
+  function updateCaptureButtonsUi() {
+    const isVideo = state.galleryUploadType === 'video';
+    if (el.newGalleryCameraInput) {
+      el.newGalleryCameraInput.setAttribute('accept', isVideo ? 'video/*' : 'image/*');
+      el.newGalleryCameraInput.setAttribute('capture', 'environment');
+    }
+    if (el.cameraCaptureIcon) el.cameraCaptureIcon.textContent = isVideo ? '📹' : '📷';
+    if (el.cameraCaptureTitle) el.cameraCaptureTitle.textContent = isVideo ? 'Video Çek' : 'Fotoğraf Çek';
+    if (el.cameraCaptureSub) {
+      el.cameraCaptureSub.textContent = isVideo
+        ? 'Kamerayı açıp kesimi kaydet'
+        : 'Kamerayı açıp fotoğraf çek';
+    }
+    if (el.galleryPickerSub) {
+      el.galleryPickerSub.textContent = isVideo
+        ? 'Telefondaki videoyu yükle'
+        : 'Telefondaki fotoğrafı yükle';
+    }
+    if (el.openInlineRecorderBtn) {
+      const canLive = Boolean(navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === 'function');
+      el.openInlineRecorderBtn.classList.toggle('hidden', !(IS_MOBILE_OS && canLive && isVideo));
+    }
+  }
+
+  function stopLiveCameraStream() {
+    if (liveCamTimerId) {
+      clearInterval(liveCamTimerId);
+      liveCamTimerId = null;
+    }
+    if (liveCamRecorder && liveCamRecorder.state === 'recording') {
+      try {
+        liveCamRecorder.onstop = null;
+        liveCamRecorder.stop();
+      } catch {}
+    }
+    liveCamRecorder = null;
+    liveCamChunks = [];
+    if (liveCamStream) {
+      liveCamStream.getTracks().forEach((t) => {
+        try { t.stop(); } catch {}
+      });
+      liveCamStream = null;
+    }
+    releaseScreenWakeLock(liveCamWakeLock);
+    liveCamWakeLock = null;
+    if (el.liveCameraVideo) {
+      el.liveCameraVideo.pause();
+      el.liveCameraVideo.srcObject = null;
+    }
+    if (el.liveCameraShutterBtn) el.liveCameraShutterBtn.classList.remove('is-recording');
+    if (el.liveCameraTimer) {
+      el.liveCameraTimer.classList.remove('is-recording');
+      el.liveCameraTimer.textContent = state.galleryUploadType === 'video' ? 'Hazır · 9:16' : 'Fotoğraf Modu';
+    }
+    if (el.liveCameraBox) el.liveCameraBox.classList.add('hidden');
+  }
+
+  function syncLiveCameraUi() {
+    const isVideo = state.galleryUploadType === 'video';
+    if (el.liveCameraAudioBtn) {
+      el.liveCameraAudioBtn.classList.toggle('hidden', !isVideo);
+      el.liveCameraAudioBtn.setAttribute('aria-pressed', String(liveCamAudio));
+      el.liveCameraAudioBtn.textContent = liveCamAudio ? '🔊 Sesli' : '🔇 Sessiz';
+    }
+    if (el.liveCameraShutterBtn) {
+      el.liveCameraShutterBtn.classList.toggle('is-photo', !isVideo);
+    }
+    if (el.liveCameraHint) {
+      el.liveCameraHint.textContent = isVideo
+        ? 'Kaydı başlatmak için kırmızı tuşa dokunun (maks. 90 sn)'
+        : 'Fotoğraf çekmek için beyaz tuşa dokunun';
+    }
+    if (el.liveCameraVideo) {
+      el.liveCameraVideo.classList.toggle('is-mirrored', liveCamFacing === 'user');
+    }
+  }
+
+  async function openLiveCameraRecorder() {
+    if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
+    if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== 'function') {
+      if (el.newGalleryCameraInput) {
+        el.newGalleryCameraInput.value = '';
+        el.newGalleryCameraInput.click();
+      }
+      return;
+    }
+    stopLiveCameraStream();
+    const isVideo = state.galleryUploadType === 'video';
+    try {
+      const constraints = {
+        video: {
+          facingMode: { ideal: liveCamFacing },
+          width: { ideal: 1280 },
+          height: { ideal: 720 },
+        },
+        audio: isVideo && liveCamAudio,
+      };
+      try {
+        liveCamStream = await navigator.mediaDevices.getUserMedia(constraints);
+      } catch {
+        liveCamStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: isVideo && liveCamAudio });
+      }
+      if (el.liveCameraVideo) {
+        el.liveCameraVideo.srcObject = liveCamStream;
+        el.liveCameraVideo.play().catch(() => {});
+      }
+      syncLiveCameraUi();
+      if (el.liveCameraTimer) {
+        el.liveCameraTimer.textContent = isVideo ? 'Hazır · 9:16' : 'Fotoğraf Modu';
+      }
+      if (el.liveCameraBox) el.liveCameraBox.classList.remove('hidden');
+      liveCamWakeLock = await acquireScreenWakeLock();
+    } catch (err) {
+      stopLiveCameraStream();
+      if (el.galleryModalError) {
+        el.galleryModalError.textContent = 'Kamera izni alınamadı. "Galeriden Seç" ile telefonunuzdaki videoyu yükleyebilirsiniz.';
+        el.galleryModalError.classList.remove('hidden');
+      }
+    }
+  }
+
+  function pickSupportedRecorderMime() {
+    if (typeof MediaRecorder === 'undefined' || typeof MediaRecorder.isTypeSupported !== 'function') return '';
+    const candidates = [
+      'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+      'video/mp4;codecs=avc1',
+      'video/mp4',
+      'video/webm;codecs=vp9,opus',
+      'video/webm;codecs=vp8,opus',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm',
+    ];
+    return candidates.find((m) => MediaRecorder.isTypeSupported(m)) || '';
+  }
+
+  async function handleLiveCameraShutter() {
+    if (!liveCamStream) return;
+    if (state.galleryUploadType === 'image') {
+      const videoEl = el.liveCameraVideo;
+      const w = videoEl?.videoWidth || 1080;
+      const h = videoEl?.videoHeight || 1350;
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const ctx = canvas.getContext('2d');
+      if (liveCamFacing === 'user') {
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+      }
+      ctx.drawImage(videoEl, 0, 0, w, h);
+      const blob = await new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', 0.9));
+      stopLiveCameraStream();
+      if (blob) {
+        const photoFile = new File([blob], `kesim-foto-${Date.now()}.jpg`, { type: 'image/jpeg' });
+        await handleSelectedGalleryFile(photoFile);
+      }
+      return;
+    }
+
+    if (liveCamRecorder && liveCamRecorder.state === 'recording') {
+      liveCamRecorder.stop();
+      return;
+    }
+
+    if (typeof MediaRecorder === 'undefined') {
+      if (el.galleryModalError) {
+        el.galleryModalError.textContent = 'Bu tarayıcı canlı video kaydını desteklemiyor. Telefon kamerasından çekip yükleyin.';
+        el.galleryModalError.classList.remove('hidden');
+      }
+      stopLiveCameraStream();
+      return;
+    }
+
+    liveCamChunks = [];
+    const chosenMime = pickSupportedRecorderMime();
+    const recOpts = { videoBitsPerSecond: 2500000 };
+    if (chosenMime) recOpts.mimeType = chosenMime;
+
+    try {
+      liveCamRecorder = new MediaRecorder(liveCamStream, recOpts);
+    } catch {
+      liveCamRecorder = new MediaRecorder(liveCamStream);
+    }
+
+    liveCamRecorder.ondataavailable = (ev) => {
+      if (ev.data && ev.data.size > 0) liveCamChunks.push(ev.data);
+    };
+
+    liveCamRecorder.onstop = async () => {
+      const elapsedSec = Math.max(1, (Date.now() - liveCamStartMs) / 1000);
+      const actualMime = (liveCamRecorder?.mimeType || chosenMime || 'video/webm').split(';')[0];
+      const ext = actualMime.includes('mp4') ? 'mp4' : 'webm';
+      const chunks = liveCamChunks.slice();
+      stopLiveCameraStream();
+      if (!chunks.length) return;
+      const blob = new Blob(chunks, { type: actualMime });
+      const recordedFile = new File([blob], `kesim-video-${Date.now()}.${ext}`, { type: actualMime });
+      recordedFile._recordedDurationSec = elapsedSec;
+      await handleSelectedGalleryFile(recordedFile);
+    };
+
+    liveCamStartMs = Date.now();
+    liveCamRecorder.start(250);
+    if (el.liveCameraShutterBtn) el.liveCameraShutterBtn.classList.add('is-recording');
+    if (el.liveCameraTimer) {
+      el.liveCameraTimer.classList.add('is-recording');
+      el.liveCameraTimer.textContent = '● 00:00 / 01:30';
+    }
+    if (el.liveCameraHint) el.liveCameraHint.textContent = 'Kaydı bitirmek için kırmızı kare tuşa dokunun';
+
+    liveCamTimerId = setInterval(() => {
+      const elapsed = (Date.now() - liveCamStartMs) / 1000;
+      if (el.liveCameraTimer) {
+        el.liveCameraTimer.textContent = `● ${formatRecTime(elapsed)} / 01:30`;
+      }
+      if (elapsed >= GALLERY_CRITERIA.video.maxDuration && liveCamRecorder && liveCamRecorder.state === 'recording') {
+        liveCamRecorder.stop();
+      }
+    }, 250);
+  }
 
   function renderGalleryCriteria() {
     const spec = GALLERY_CRITERIA[state.galleryUploadType] || GALLERY_CRITERIA.image;
@@ -1158,6 +1444,7 @@
     if (el.galleryCriteriaTitle) el.galleryCriteriaTitle.textContent = spec.title;
     if (el.newGalleryFileLabel) el.newGalleryFileLabel.textContent = spec.fileLabel;
     if (el.newGalleryFileInput) el.newGalleryFileInput.setAttribute('accept', spec.accept);
+    updateCaptureButtonsUi();
 
     if (el.galleryCriteriaStatusBadge) {
       el.galleryCriteriaStatusBadge.classList.remove('neutral', 'ok', 'fail');
@@ -1218,10 +1505,12 @@
       el.newGalleryPreviewVideo.load();
     }
     if (el.newGalleryFileMeta) el.newGalleryFileMeta.textContent = '';
+    setGalleryUploadProgress(null);
     renderGalleryCriteria();
   }
 
   function setGalleryUploadType(type) {
+    stopLiveCameraStream();
     const nextType = type === 'video' ? 'video' : 'image';
     state.galleryUploadType = nextType;
     if (el.galleryUploadTypeTabs) {
@@ -1232,17 +1521,19 @@
       });
     }
     if (el.newGalleryFileInput) el.newGalleryFileInput.value = '';
+    if (el.newGalleryCameraInput) el.newGalleryCameraInput.value = '';
     if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
     clearGalleryPreview();
   }
 
   async function inspectSelectedGalleryFile(file, expectedType) {
     const spec = GALLERY_CRITERIA[expectedType] || GALLERY_CRITERIA.image;
-    const isVideoMime = file.type.startsWith('video/') || /\.(mp4|webm|mov)$/i.test(file.name);
-    const isImageMime = file.type.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
+    const cleanMime = (file.type || '').toLowerCase().split(';')[0];
+    const isVideoMime = cleanMime.startsWith('video/') || /\.(mp4|webm|mov|m4v|3gp|3g2)$/i.test(file.name);
+    const isImageMime = cleanMime.startsWith('image/') || /\.(jpe?g|png|webp)$/i.test(file.name);
     const formatOk = expectedType === 'video'
-      ? (['video/mp4', 'video/webm', 'video/quicktime'].includes((file.type || '').toLowerCase().split(';')[0]) || /\.(mp4|webm|mov)$/i.test(file.name))
-      : (['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes((file.type || '').toLowerCase().split(';')[0]) || /\.(jpe?g|png|webp)$/i.test(file.name));
+      ? (['video/mp4', 'video/webm', 'video/quicktime', 'video/x-m4v', 'video/3gpp', 'video/3gpp2'].includes(cleanMime) || /\.(mp4|webm|mov|m4v|3gp|3g2)$/i.test(file.name))
+      : (['image/jpeg', 'image/jpg', 'image/png', 'image/webp'].includes(cleanMime) || /\.(jpe?g|png|webp)$/i.test(file.name));
 
     const mb = file.size / (1024 * 1024);
     const sizeOk = file.size > 0 && file.size <= spec.maxBytes;
@@ -1296,14 +1587,33 @@
           video.load();
           resolve(res);
         };
-        const timer = setTimeout(() => finish({ ok: false, w: 0, h: 0, duration: 0 }), 4000);
+        const timer = setTimeout(() => finish({ ok: false, w: 0, h: 0, duration: 0 }), 5000);
         video.onloadedmetadata = () => {
-          finish({
-            ok: true,
-            w: video.videoWidth || 0,
-            h: video.videoHeight || 0,
-            duration: Number(video.duration || 0),
-          });
+          const w = video.videoWidth || 0;
+          const h = video.videoHeight || 0;
+          const rawDur = Number(video.duration || 0);
+          if (Number.isFinite(rawDur) && rawDur > 0) {
+            finish({ ok: true, w, h, duration: rawDur });
+            return;
+          }
+          if (Number.isFinite(file._recordedDurationSec) && file._recordedDurationSec > 0) {
+            finish({ ok: true, w, h, duration: Number(file._recordedDurationSec) });
+            return;
+          }
+          // Chromium WebM blobs often report Infinity until seeked
+          const resolveSeekDur = () => {
+            const d2 = Number(video.duration || 0);
+            finish({ ok: true, w: video.videoWidth || w, h: video.videoHeight || h, duration: Number.isFinite(d2) && d2 > 0 ? d2 : 0 });
+          };
+          video.ontimeupdate = resolveSeekDur;
+          video.ondurationchange = () => {
+            if (Number.isFinite(video.duration) && video.duration > 0) resolveSeekDur();
+          };
+          try {
+            video.currentTime = 1e7;
+          } catch {
+            finish({ ok: true, w, h, duration: 0 });
+          }
         };
         video.onerror = () => finish({ ok: false, w: 0, h: 0, duration: 0 });
         video.src = objUrl;
@@ -1315,18 +1625,18 @@
       const resRatioOk = vMeta.ok && minSide >= spec.minSide && ratio >= spec.minRatio && ratio <= spec.maxRatio;
       const checks = [
         { key: 'format', ok: true, actual: formatActual },
-        { key: 'size', ok: sizeOk, actual: `${mb.toFixed(1)} MB`, error: !sizeOk ? 'Video boyutu en fazla 40 MB olabilir.' : '' },
+        { key: 'size', ok: sizeOk, actual: `${mb.toFixed(1)} MB`, error: !sizeOk ? 'Video boyutu en fazla 100 MB olabilir.' : '' },
         {
           key: 'duration',
           ok: durOk,
-          actual: vMeta.ok && Number.isFinite(dur) ? `${dur.toFixed(1)} sn` : 'Okunamadı',
+          actual: vMeta.ok && Number.isFinite(dur) && dur > 0 ? `${dur.toFixed(1)} sn` : 'Okunamadı',
           error: !durOk ? `Video süresi ${spec.minDuration} ile ${spec.maxDuration} saniye arasında olmalıdır.` : '',
         },
         {
           key: 'resolution',
           ok: resRatioOk,
           actual: vMeta.ok && vMeta.w ? `${vMeta.w}×${vMeta.h} px` : 'Okunamadı',
-          error: !resRatioOk ? `Video en az ${spec.minSide} px ve 9:16–16:9 uyumlu dikey/kare kadrajda olmalıdır.` : '',
+          error: !resRatioOk ? `Video en az ${spec.minSide} px çözünürlükte telefon kadrajına uygun olmalıdır.` : '',
         },
       ];
       const firstErr = checks.find((c) => !c.ok)?.error || '';
@@ -1347,10 +1657,12 @@
     if (!el.openGalleryBtn) return;
     if (!isAdmin) {
       el.openGalleryBtn.classList.add('hidden');
+      if (el.quickVideoBtn) el.quickVideoBtn.classList.add('hidden');
       closeGalleryManageModal();
       return;
     }
     el.openGalleryBtn.classList.remove('hidden');
+    if (el.quickVideoBtn) el.quickVideoBtn.classList.remove('hidden');
     populateGalleryServiceOptions();
 
     const allItems = Array.isArray(state.data?.galeri) ? state.data.galeri : [];
@@ -1401,14 +1713,24 @@
       .join('');
   }
 
-  function openGalleryManageModal() {
+  function openGalleryManageModal(initialType) {
     if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
-    renderGalleryCriteria();
+    const meId = state.data?.kullanici?.calisan_id;
+    const meStaff = (state.data?.personeller || []).find((p) => p.calisan_id === meId);
+    if (meStaff && meStaff.kategori && el.newGalleryCategorySelect) {
+      el.newGalleryCategorySelect.value = meStaff.kategori === 'bayan' ? 'bayan' : 'erkek';
+    }
+    if (initialType === 'video' || initialType === 'image') {
+      setGalleryUploadType(initialType);
+    } else {
+      renderGalleryCriteria();
+    }
     renderGalleryManageSection();
     if (el.galleryManageModal) el.galleryManageModal.classList.remove('hidden');
   }
 
   function closeGalleryManageModal() {
+    stopLiveCameraStream();
     if (el.galleryManageModal) el.galleryManageModal.classList.add('hidden');
   }
 
@@ -1790,7 +2112,8 @@
   el.openPricesBtn.addEventListener('click', openPricesListModal);
   if (el.openStaffBtn) el.openStaffBtn.addEventListener('click', openStaffManageModal);
   if (el.openStaffFromCardBtn) el.openStaffFromCardBtn.addEventListener('click', openStaffManageModal);
-  if (el.openGalleryBtn) el.openGalleryBtn.addEventListener('click', openGalleryManageModal);
+  if (el.openGalleryBtn) el.openGalleryBtn.addEventListener('click', () => openGalleryManageModal());
+  if (el.quickVideoBtn) el.quickVideoBtn.addEventListener('click', () => openGalleryManageModal('video'));
 
   [el.pricesListModalBackdrop, el.pricesListModalClose].forEach((node) => {
     if (node) node.addEventListener('click', closePricesListModal);
@@ -2072,42 +2395,104 @@
     el.newGalleryCategorySelect.addEventListener('change', populateGalleryServiceOptions);
   }
 
+  async function handleSelectedGalleryFile(file) {
+    clearGalleryPreview();
+    if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
+    if (!file) return;
+
+    const seq = ++galleryInspectSeq;
+    const uploadType = state.galleryUploadType;
+    const result = await inspectSelectedGalleryFile(file, uploadType);
+    if (seq !== galleryInspectSeq) return;
+
+    state.galleryValidation = result;
+    renderGalleryCriteria();
+
+    if (!result.valid) {
+      if (el.galleryModalError) {
+        el.galleryModalError.textContent = result.firstError || 'Seçilen dosya yükleme kriterlerine uygun değil.';
+        el.galleryModalError.classList.remove('hidden');
+      }
+      return;
+    }
+
+    state.selectedGalleryFile = file;
+    previewObjectUrl = URL.createObjectURL(file);
+    if (el.newGalleryPreviewWrap) el.newGalleryPreviewWrap.classList.remove('hidden');
+    if (uploadType === 'video' && el.newGalleryPreviewVideo) {
+      el.newGalleryPreviewVideo.src = previewObjectUrl;
+      el.newGalleryPreviewVideo.classList.remove('hidden');
+    } else if (el.newGalleryPreviewImg) {
+      el.newGalleryPreviewImg.src = previewObjectUrl;
+      el.newGalleryPreviewImg.classList.remove('hidden');
+    }
+    if (el.newGalleryFileMeta) {
+      el.newGalleryFileMeta.textContent = `${uploadType === 'video' ? 'Video' : 'Fotoğraf'} · ${file.name} (${result.metaText || ''})`;
+    }
+  }
+
+  if (el.openCameraCaptureBtn) {
+    el.openCameraCaptureBtn.addEventListener('click', () => {
+      if (IS_MOBILE_OS && el.newGalleryCameraInput) {
+        el.newGalleryCameraInput.value = '';
+        el.newGalleryCameraInput.click();
+      } else {
+        openLiveCameraRecorder();
+      }
+    });
+  }
+
+  if (el.openInlineRecorderBtn) {
+    el.openInlineRecorderBtn.addEventListener('click', () => {
+      openLiveCameraRecorder();
+    });
+  }
+
+  if (el.openGalleryPickerBtn) {
+    el.openGalleryPickerBtn.addEventListener('click', () => {
+      stopLiveCameraStream();
+      if (el.newGalleryFileInput) {
+        el.newGalleryFileInput.value = '';
+        el.newGalleryFileInput.click();
+      }
+    });
+  }
+
+  if (el.liveCameraCloseBtn) {
+    el.liveCameraCloseBtn.addEventListener('click', stopLiveCameraStream);
+  }
+
+  if (el.liveCameraFlipBtn) {
+    el.liveCameraFlipBtn.addEventListener('click', () => {
+      if (liveCamRecorder && liveCamRecorder.state === 'recording') return;
+      liveCamFacing = liveCamFacing === 'environment' ? 'user' : 'environment';
+      openLiveCameraRecorder();
+    });
+  }
+
+  if (el.liveCameraAudioBtn) {
+    el.liveCameraAudioBtn.addEventListener('click', () => {
+      if (liveCamRecorder && liveCamRecorder.state === 'recording') return;
+      liveCamAudio = !liveCamAudio;
+      openLiveCameraRecorder();
+    });
+  }
+
+  if (el.liveCameraShutterBtn) {
+    el.liveCameraShutterBtn.addEventListener('click', handleLiveCameraShutter);
+  }
+
   if (el.newGalleryFileInput) {
     el.newGalleryFileInput.addEventListener('change', async () => {
       const file = el.newGalleryFileInput.files && el.newGalleryFileInput.files[0];
-      clearGalleryPreview();
-      if (el.galleryModalError) el.galleryModalError.classList.add('hidden');
-      if (!file) return;
+      await handleSelectedGalleryFile(file);
+    });
+  }
 
-      const seq = ++galleryInspectSeq;
-      const uploadType = state.galleryUploadType;
-      const result = await inspectSelectedGalleryFile(file, uploadType);
-      if (seq !== galleryInspectSeq) return;
-
-      state.galleryValidation = result;
-      renderGalleryCriteria();
-
-      if (!result.valid) {
-        if (el.galleryModalError) {
-          el.galleryModalError.textContent = result.firstError || 'Seçilen dosya yükleme kriterlerine uygun değil.';
-          el.galleryModalError.classList.remove('hidden');
-        }
-        return;
-      }
-
-      state.selectedGalleryFile = file;
-      previewObjectUrl = URL.createObjectURL(file);
-      if (el.newGalleryPreviewWrap) el.newGalleryPreviewWrap.classList.remove('hidden');
-      if (uploadType === 'video' && el.newGalleryPreviewVideo) {
-        el.newGalleryPreviewVideo.src = previewObjectUrl;
-        el.newGalleryPreviewVideo.classList.remove('hidden');
-      } else if (el.newGalleryPreviewImg) {
-        el.newGalleryPreviewImg.src = previewObjectUrl;
-        el.newGalleryPreviewImg.classList.remove('hidden');
-      }
-      if (el.newGalleryFileMeta) {
-        el.newGalleryFileMeta.textContent = `${uploadType === 'video' ? 'Video' : 'Fotoğraf'} · ${file.name} (${result.metaText || ''})`;
-      }
+  if (el.newGalleryCameraInput) {
+    el.newGalleryCameraInput.addEventListener('change', async () => {
+      const file = el.newGalleryCameraInput.files && el.newGalleryCameraInput.files[0];
+      await handleSelectedGalleryFile(file);
     });
   }
 
@@ -2137,10 +2522,10 @@
       const kategori = el.newGalleryCategorySelect?.value || 'erkek';
       const hizmet_id = el.newGalleryServiceSelect?.value || '';
       const rawTitle = (el.newGalleryTitleInput?.value || '').trim();
-      const baslik = rawTitle || (kategori === 'bayan' ? 'Bayan Modeli' : 'Bay Modeli');
       const svcObj = (state.data?.hizmetler || []).find((s) => s.hizmet_id === hizmet_id);
-      const alt_baslik = svcObj ? `${svcObj.hizmet_adi} · ${Number(svcObj.sure_dakika || 0)} dk` : '';
       const isVideo = state.galleryUploadType === 'video';
+      const baslik = rawTitle || (svcObj ? svcObj.hizmet_adi : (isVideo ? (kategori === 'bayan' ? 'Bayan Kesim & Stil' : 'Yeni Kesim Videosu') : (kategori === 'bayan' ? 'Bayan Modeli' : 'Bay Modeli')));
+      const alt_baslik = svcObj ? `${svcObj.hizmet_adi} · ${Number(svcObj.sure_dakika || 0)} dk` : '';
 
       if (IS_DEMO_MODE) {
         if (!state.demoBase) state.demoBase = buildDemoPanelData();
@@ -2192,11 +2577,14 @@
         el.addGallerySaveBtn.disabled = true;
         el.addGallerySaveBtn.textContent = 'Hazırlanıyor...';
       }
+      setGalleryUploadProgress(5, 'Dosya hazırlanıyor...');
+      const uploadWakeLock = await acquireScreenWakeLock();
 
       let createdPartialId = null;
       try {
         if (!isVideo) {
           const { bytes, mimeType } = await compressImageToJpeg(file);
+          setGalleryUploadProgress(40, 'Fotoğraf yükleniyor...');
           if (el.addGallerySaveBtn) el.addGallerySaveBtn.textContent = 'Yükleniyor...';
           await apiPost('panel-galeri-ekle', {
             token: state.token,
@@ -2210,13 +2598,18 @@
             data_b64: uint8ArrayToBase64(bytes),
             kapak_b64: '',
           });
+          setGalleryUploadProgress(100, 'Tamamlandı!');
         } else {
           const rawMime = (file.type || 'video/mp4').toLowerCase().split(';')[0];
-          const mime_type = ['video/mp4', 'video/webm', 'video/quicktime'].includes(rawMime) ? rawMime : 'video/mp4';
+          const mime_type = rawMime === 'video/x-m4v'
+            ? 'video/mp4'
+            : (['video/mp4', 'video/webm', 'video/quicktime', 'video/3gpp', 'video/3gpp2'].includes(rawMime) ? rawMime : 'video/mp4');
           const bytes = new Uint8Array(await file.arrayBuffer());
+          setGalleryUploadProgress(12, 'Video kapak görseli oluşturuluyor...');
           const kapak_b64 = await extractVideoPosterBase64(file);
           const singleLimit = 2 * 1024 * 1024;
           if (bytes.length <= singleLimit) {
+            setGalleryUploadProgress(50, 'Video yükleniyor...');
             if (el.addGallerySaveBtn) el.addGallerySaveBtn.textContent = 'Yükleniyor...';
             await apiPost('panel-galeri-ekle', {
               token: state.token,
@@ -2230,7 +2623,9 @@
               data_b64: uint8ArrayToBase64(bytes),
               kapak_b64,
             });
+            setGalleryUploadProgress(100, 'Tamamlandı!');
           } else {
+            setGalleryUploadProgress(15, 'Parçalı yükleme başlatılıyor...');
             const initRes = await apiPost('panel-galeri-ekle', {
               token: state.token,
               kategori,
@@ -2250,6 +2645,7 @@
             for (let offset = 0; offset < bytes.length; offset += chunkBytes) {
               const end = Math.min(bytes.length, offset + chunkBytes);
               const pct = Math.round((end / bytes.length) * 100);
+              setGalleryUploadProgress(pct, `Video yükleniyor %${pct}...`);
               if (el.addGallerySaveBtn) el.addGallerySaveBtn.textContent = `Yükleniyor %${pct}...`;
               await apiPost('panel-galeri-parca', {
                 token: state.token,
@@ -2276,8 +2672,10 @@
           el.galleryModalError.classList.remove('hidden');
         }
       } finally {
+        releaseScreenWakeLock(uploadWakeLock);
+        setGalleryUploadProgress(null);
         if (el.addGallerySaveBtn) {
-          el.addGallerySaveBtn.textContent = 'Galeriye Ekle';
+          el.addGallerySaveBtn.textContent = '🚀 Hemen Galeride Paylaş';
           el.addGallerySaveBtn.disabled = !(state.galleryValidation?.ready && state.galleryValidation?.valid);
         }
       }

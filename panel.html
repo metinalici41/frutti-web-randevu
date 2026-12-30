@@ -15,7 +15,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/panel.css?v=20261230a" />
+  <link rel="stylesheet" href="/panel.css?v=20261230c" />
 </head>
 <body>
   <div class="panel-shell">
@@ -99,6 +99,7 @@
           <button type="button" id="openPricesBtn" class="btn-ghost hidden">Hizmetler</button>
           <button type="button" id="openStaffBtn" class="btn-ghost hidden">Personel</button>
           <button type="button" id="openGalleryBtn" class="btn-ghost hidden">Galeri</button>
+          <button type="button" id="quickVideoBtn" class="btn-ghost quick-video-btn hidden" title="Telefonla kesim videosu çek ve hemen paylaş">🎬 Video Paylaş</button>
           <a id="backToBookingLink" href="/zarif" class="btn-ghost" title="Müşteri Randevu Sayfası">Randevu</a>
           <button type="button" id="viewModeBtn" class="btn-ghost view-mode-btn" aria-pressed="false" title="Mobil görünüme geç">
             <svg class="view-mode-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="2.5"/><line x1="11" y1="18" x2="13" y2="18"/></svg>
@@ -397,21 +398,61 @@
               </div>
               <ul id="galleryCriteriaList" class="criteria-list"></ul>
             </div>
-            <label class="manage-field">
-              <span id="newGalleryFileLabel" class="field-label">Fotoğraf Dosyası Seç</span>
-              <input id="newGalleryFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="field-input sm file-input-field" required />
-            </label>
+            <input id="newGalleryCameraInput" type="file" accept="video/*" capture="environment" class="sr-only-file" tabindex="-1" />
+            <input id="newGalleryFileInput" type="file" accept="image/jpeg,image/png,image/webp" class="sr-only-file" tabindex="-1" />
+            <div class="capture-actions-wrap">
+              <div class="capture-actions-grid">
+                <button type="button" id="openCameraCaptureBtn" class="capture-action-btn primary">
+                  <span class="capture-action-icon" id="cameraCaptureIcon">📷</span>
+                  <span class="capture-action-texts">
+                    <strong id="cameraCaptureTitle">Fotoğraf Çek</strong>
+                    <small id="cameraCaptureSub">Kamerayı açıp fotoğraf çek</small>
+                  </span>
+                </button>
+                <button type="button" id="openGalleryPickerBtn" class="capture-action-btn secondary">
+                  <span class="capture-action-icon">🖼️</span>
+                  <span class="capture-action-texts">
+                    <strong id="galleryPickerTitle">Galeriden Seç</strong>
+                    <small id="galleryPickerSub">Telefondaki fotoğrafı yükle</small>
+                  </span>
+                </button>
+              </div>
+              <button type="button" id="openInlineRecorderBtn" class="inline-recorder-link hidden">Tarayıcı içi canlı kamerayla çek (sessiz / 9:16 HD)</button>
+            </div>
+            <div id="liveCameraBox" class="live-camera-box hidden">
+              <div class="live-camera-stage">
+                <video id="liveCameraVideo" autoplay muted playsinline></video>
+                <div class="live-camera-topbar">
+                  <span id="liveCameraTimer" class="live-camera-badge">Hazır · 9:16</span>
+                  <div class="live-camera-tools">
+                    <button type="button" id="liveCameraAudioBtn" class="live-cam-tool-btn" aria-pressed="false" title="Ortam sesini aç/kapat">🔇 Sessiz</button>
+                    <button type="button" id="liveCameraFlipBtn" class="live-cam-tool-btn" title="Ön / Arka Kamera">🔄 Çevir</button>
+                    <button type="button" id="liveCameraCloseBtn" class="live-cam-tool-btn" aria-label="Kamerayı kapat">✕</button>
+                  </div>
+                </div>
+                <div class="live-camera-bottombar">
+                  <button type="button" id="liveCameraShutterBtn" class="live-cam-shutter" aria-label="Çekimi başlat veya durdur">
+                    <span class="live-cam-shutter-inner"></span>
+                  </button>
+                  <div id="liveCameraHint" class="live-camera-hint">Kaydı başlatmak için kırmızı tuşa dokunun (maks. 90 sn)</div>
+                </div>
+              </div>
+            </div>
             <div id="newGalleryPreviewWrap" class="gallery-upload-preview hidden">
               <img id="newGalleryPreviewImg" class="hidden" src="" alt="Önizleme" />
               <video id="newGalleryPreviewVideo" class="hidden" controls muted playsinline preload="metadata"></video>
               <div id="newGalleryFileMeta" class="modal-note"></div>
             </div>
             <label class="manage-field">
-              <span class="field-label">Başlık</span>
+              <span class="field-label">Başlık <span class="field-opt">(İsteğe bağlı — boş bırakılırsa otomatik)</span></span>
               <input id="newGalleryTitleInput" type="text" maxlength="80" class="field-input sm" placeholder="Örn: Modern Fade &amp; Kesim" />
             </label>
             <div id="galleryModalError" class="alert-error hidden"></div>
-            <button type="submit" id="addGallerySaveBtn" class="btn-primary sm" disabled>Galeriye Ekle</button>
+            <div id="galleryUploadProgressWrap" class="upload-progress-wrap hidden">
+              <div class="upload-progress-track"><div id="galleryUploadProgressBar" class="upload-progress-bar"></div></div>
+              <div id="galleryUploadProgressText" class="upload-progress-text">Yükleniyor...</div>
+            </div>
+            <button type="submit" id="addGallerySaveBtn" class="btn-primary sm" disabled>🚀 Hemen Galeride Paylaş</button>
           </form>
 
           <div class="manage-section-title">Galeri Öğeleri (<span id="galleryManageCount">0</span>)</div>
@@ -427,6 +468,6 @@
   </div>
 
   <script src="/demo-session.js?v=20261230b"></script>
-  <script src="/panel.js?v=20261230b"></script>
+  <script src="/panel.js?v=20261230c"></script>
 </body>
 </html>
