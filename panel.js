@@ -4,7 +4,14 @@
   const API_BASE = 'https://n8n.metinruzgar.com/webhook';
   const ISLETME_ID = 'frutti_kuafor';
   const TOKEN_KEY = 'frutti_panel_token';
+  const LAST_ACTIVE_KEY = 'frutti_panel_last_active';
+  const LOGIN_AT_KEY = 'frutti_panel_login_at';
   const VIEW_MODE_KEY = 'frutti_panel_view_mode';
+  const SESSION_IDLE_MS = 2 * 60 * 60 * 1000;
+  const SESSION_ABSOLUTE_MS = 24 * 60 * 60 * 1000;
+  const ACTIVITY_WRITE_THROTTLE_MS = 15 * 1000;
+  const SERVER_KEEPALIVE_INTERVAL_MS = 25 * 60 * 1000;
+  const SESSION_WATCH_INTERVAL_MS = 30 * 1000;
   const URL_PARAMS = new URLSearchParams(window.location.search);
   const IS_DEMO_PATH = /^\/demo-panel(?:\/|$)/i.test(window.location.pathname || '');
   const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1' || IS_DEMO_PATH;
@@ -540,7 +547,105 @@
     });
   }
 
+  let lastActivityWriteMs = 0;
+  let lastServerTouchMs = 0;
+  let keepaliveInFlight = false;
+
+  function startClientSessionClock({ freshLogin = false } = {}) {
+    if (IS_DEMO_MODE) return;
+    const now = Date.now();
+    if (freshLogin) {
+      localStorage.setItem(LOGIN_AT_KEY, String(now));
+      localStorage.setItem(LAST_ACTIVE_KEY, String(now));
+      lastActivityWriteMs = now;
+      lastServerTouchMs = now;
+      return;
+    }
+    if (!state.token) return;
+    const loginAt = Number(localStorage.getItem(LOGIN_AT_KEY) || 0);
+    const lastActive = Number(localStorage.getItem(LAST_ACTIVE_KEY) || 0);
+    if (!Number.isFinite(loginAt) || loginAt <= 0) {
+      localStorage.setItem(LOGIN_AT_KEY, String(now));
+    }
+    if (!Number.isFinite(lastActive) || lastActive <= 0) {
+      localStorage.setItem(LAST_ACTIVE_KEY, String(now));
+      lastActivityWriteMs = now;
+    } else {
+      lastActivityWriteMs = lastActive;
+    }
+  }
+
+  function expireClientSession(reasonMsg, { notifyServer = true } = {}) {
+    if (IS_DEMO_MODE || !state.token) return;
+    const expiredToken = state.token;
+    switchToLogin();
+    if (reasonMsg) {
+      showLoginError(reasonMsg);
+      showToast(reasonMsg);
+    }
+    if (notifyServer && expiredToken) {
+      fetch(`${API_BASE}/panel-cikis`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
+        body: JSON.stringify({ token: expiredToken }),
+      }).catch(() => {});
+    }
+  }
+
+  function checkSessionExpiry() {
+    if (IS_DEMO_MODE || !state.token) return false;
+    if (!localStorage.getItem(TOKEN_KEY)) {
+      switchToLogin();
+      showToast('Oturum kapatıldı');
+      return true;
+    }
+    const now = Date.now();
+    const loginAt = Number(localStorage.getItem(LOGIN_AT_KEY) || 0);
+    const lastActive = Number(localStorage.getItem(LAST_ACTIVE_KEY) || 0);
+    if (loginAt > 0 && now - loginAt >= SESSION_ABSOLUTE_MS) {
+      expireClientSession('Güvenlik nedeniyle 24 saatlik oturum süresi doldu. Lütfen tekrar giriş yapın.', { notifyServer: true });
+      return true;
+    }
+    if (lastActive > 0 && now - lastActive >= SESSION_IDLE_MS) {
+      expireClientSession('Güvenlik nedeniyle 2 saat hareketsizlik sonrası oturum kapatıldı.', { notifyServer: true });
+      return true;
+    }
+    return false;
+  }
+
+  function recordUserActivity({ fromApi = false } = {}) {
+    if (IS_DEMO_MODE || !state.token) return;
+    if (!fromApi && checkSessionExpiry()) return;
+    const now = Date.now();
+    if (fromApi || now - lastActivityWriteMs >= ACTIVITY_WRITE_THROTTLE_MS) {
+      lastActivityWriteMs = now;
+      localStorage.setItem(LAST_ACTIVE_KEY, String(now));
+    }
+    if (fromApi) {
+      lastServerTouchMs = now;
+    } else if (
+      !keepaliveInFlight
+      && lastServerTouchMs > 0
+      && state.startDate
+      && state.endDate
+      && now - lastServerTouchMs >= SERVER_KEEPALIVE_INTERVAL_MS
+    ) {
+      keepaliveInFlight = true;
+      apiPost('panel-rapor', {
+        token: state.token,
+        baslangic: state.startDate,
+        bitis: state.endDate,
+        calisan_id: state.selectedStaffId,
+      })
+        .catch(() => {})
+        .finally(() => {
+          keepaliveInFlight = false;
+        });
+    }
+  }
+
   async function apiPost(endpoint, payload) {
+    const isPublicAuthEndpoint = endpoint === 'panel-kod-gonder' || endpoint === 'panel-kod-dogrula' || endpoint === 'panel-cikis';
     const res = await fetch(`${API_BASE}/${endpoint}`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
@@ -551,7 +656,14 @@
       const err = new Error(data.message || 'İşlem gerçekleştirilemedi.');
       err.status = res.status;
       err.code = data.error || '';
+      if (!IS_DEMO_MODE && !isPublicAuthEndpoint && res.status === 401) {
+        err.sessionHandled = true;
+        expireClientSession(data.message || 'Oturum süresi doldu. Lütfen tekrar giriş yapın.', { notifyServer: false });
+      }
       throw err;
+    }
+    if (!IS_DEMO_MODE && !isPublicAuthEndpoint) {
+      recordUserActivity({ fromApi: true });
     }
     return data;
   }
@@ -610,9 +722,25 @@
     closeEditModal();
     closeCommissionModal();
     state.token = '';
+    state.data = null;
+    state.editingAppt = null;
+    state.editingCommissionStaff = null;
+    state.editingService = null;
     state.searchQuery = '';
+    lastActivityWriteMs = 0;
+    lastServerTouchMs = 0;
     if (el.apptSearchInput) el.apptSearchInput.value = '';
+    if (el.appointmentsList) el.appointmentsList.innerHTML = '';
+    if (el.staffSummaryList) el.staffSummaryList.innerHTML = '';
+    if (el.staffManageList) el.staffManageList.innerHTML = '';
+    if (el.serviceBreakdownList) el.serviceBreakdownList.innerHTML = '';
+    if (el.servicePricesList) el.servicePricesList.innerHTML = '';
+    if (el.galleryManageList) el.galleryManageList.innerHTML = '';
+    if (el.staffFilterWrap) el.staffFilterWrap.innerHTML = '';
+    if (el.userSubtitle) el.userSubtitle.textContent = '—';
     localStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(LAST_ACTIVE_KEY);
+    localStorage.removeItem(LOGIN_AT_KEY);
     el.dashboardView.classList.add('hidden');
     el.loginView.classList.remove('hidden');
     el.codeForm.classList.add('hidden');
@@ -1030,8 +1158,10 @@
       }
     } catch (err) {
       if (err.status === 401) {
-        showToast('Oturum süresi doldu');
-        switchToLogin();
+        if (!err.sessionHandled) {
+          showToast('Oturum süresi doldu');
+          switchToLogin();
+        }
       } else {
         showToast(err.message || 'Rapor yüklenemedi');
       }
@@ -2374,6 +2504,7 @@
       clearOtpCooldown();
       state.token = res.token;
       localStorage.setItem(TOKEN_KEY, res.token);
+      startClientSessionClock({ freshLogin: true });
       showToast('Hoş geldiniz!');
       await loadReport();
     } catch (err) {
@@ -2757,8 +2888,10 @@
       } catch (err) {
         if (err.status === 401) {
           closeCreateApptModal();
-          showToast('Oturum süresi doldu');
-          switchToLogin();
+          if (!err.sessionHandled) {
+            showToast('Oturum süresi doldu');
+            switchToLogin();
+          }
           return;
         }
         setCreateApptError(err.message || 'Randevu oluşturulamadı.');
@@ -3551,8 +3684,29 @@
       }
     } else {
       applyPresetDates('month');
+      ['pointerdown', 'keydown', 'touchstart', 'scroll'].forEach((evt) => {
+        window.addEventListener(evt, () => recordUserActivity({ fromApi: false }), { passive: true });
+      });
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) checkSessionExpiry();
+      });
+      window.addEventListener('focus', () => {
+        checkSessionExpiry();
+      });
+      window.addEventListener('storage', (ev) => {
+        if (ev.key === TOKEN_KEY && !ev.newValue && state.token) {
+          switchToLogin();
+          showToast('Oturum diğer sekmede kapatıldı');
+        } else if (ev.key === LAST_ACTIVE_KEY || ev.key === LOGIN_AT_KEY) {
+          checkSessionExpiry();
+        }
+      });
+      setInterval(checkSessionExpiry, SESSION_WATCH_INTERVAL_MS);
       if (state.token) {
-        loadReport();
+        startClientSessionClock({ freshLogin: false });
+        if (!checkSessionExpiry()) {
+          loadReport();
+        }
       }
     }
   })();
