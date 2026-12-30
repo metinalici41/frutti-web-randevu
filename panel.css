@@ -1106,8 +1106,47 @@ button, input, select {
   border-radius: var(--radius-pill);
   font-size: 10px;
   font-weight: 700;
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+}
+
+.staff-role-pill.is-admin {
   background: var(--primary-tint);
   color: var(--primary);
+  border-color: rgba(18, 60, 44, 0.22);
+}
+
+.staff-manage-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  flex-shrink: 0;
+}
+
+.btn-mini.role-grant {
+  background: var(--primary-tint);
+  color: var(--primary);
+  border-color: rgba(18, 60, 44, 0.28);
+}
+
+.btn-mini.role-grant:hover {
+  background: var(--primary);
+  color: #FFFFFF;
+}
+
+.btn-mini.role-revoke {
+  background: var(--surface-soft);
+  color: var(--text-muted);
+  border-color: var(--border-strong);
+}
+
+.btn-mini.role-revoke:hover {
+  background: var(--warn-tint);
+  color: var(--warn);
+  border-color: rgba(180, 83, 9, 0.32);
 }
 
 .gallery-upload-preview {

@@ -1040,7 +1040,11 @@
     el.staffManageList.innerHTML = staffList
       .map((p) => {
         const isSelf = p.calisan_id === currentUserId;
-        const roleLabel = p.yetki === 'yonetici' ? 'Yönetici' : 'Kuaför';
+        const isStaffAdmin = p.yetki === 'yonetici';
+        const roleLabel = isStaffAdmin ? 'Yönetici' : 'Kuaför';
+        const nextRole = isStaffAdmin ? 'calisan' : 'yonetici';
+        const roleBtnLabel = isStaffAdmin ? 'Yetkiyi Kaldır' : 'Yönetici Yap';
+        const roleBtnClass = isStaffAdmin ? 'role-revoke' : 'role-grant';
         const unvanTxt = String(p.unvan || '').trim().replace(/^Erkek\s+Kuaförü$/i, 'Bay Kuaförü') || categoryLabel(p.kategori);
         const telTxt = p.telefon ? ` · ${formatDisplayPhone(p.telefon)}` : '';
         return `
@@ -1048,14 +1052,17 @@
             <div class="staff-manage-info">
               <div class="staff-manage-name">
                 <span>${escapeHtml(p.calisan_adi)}</span>
-                <span class="staff-role-pill">${escapeHtml(roleLabel)}</span>
+                <span class="staff-role-pill${isStaffAdmin ? ' is-admin' : ''}">${escapeHtml(roleLabel)}</span>
               </div>
               <div class="staff-manage-meta">${escapeHtml(unvanTxt)}${escapeHtml(telTxt)} · Kazanç %${Number(p.komisyon_orani || 0)}</div>
             </div>
             ${
               isSelf
                 ? '<span class="card-hint">Aktif oturum</span>'
-                : `<button type="button" class="btn-mini danger delete-staff-btn" data-staff-id="${escapeHtml(p.calisan_id)}" data-staff-name="${escapeHtml(p.calisan_adi)}">Sil</button>`
+                : `<div class="staff-manage-actions">
+                    <button type="button" class="btn-mini ${roleBtnClass} toggle-staff-role-btn" data-staff-id="${escapeHtml(p.calisan_id)}" data-staff-name="${escapeHtml(p.calisan_adi)}" data-next-role="${nextRole}">${roleBtnLabel}</button>
+                    <button type="button" class="btn-mini danger delete-staff-btn" data-staff-id="${escapeHtml(p.calisan_id)}" data-staff-name="${escapeHtml(p.calisan_adi)}">Sil</button>
+                  </div>`
             }
           </div>
         `;
@@ -1896,6 +1903,58 @@
 
   if (el.staffManageList) {
     el.staffManageList.addEventListener('click', async (e) => {
+      const roleBtn = e.target.closest('.toggle-staff-role-btn');
+      if (roleBtn) {
+        const staffId = roleBtn.dataset.staffId;
+        const staffName = roleBtn.dataset.staffName || 'Bu personel';
+        const nextRole = roleBtn.dataset.nextRole === 'yonetici' ? 'yonetici' : 'calisan';
+        const confirmMsg = nextRole === 'yonetici'
+          ? `${staffName} adlı çalışana Yönetici yetkisi verilsin mi?\n(Tüm salon raporlarını, hizmetleri, galeriyi ve personel yönetimini düzenleyebilir.)`
+          : `${staffName} adlı kişinin Yönetici yetkisi kaldırılıp Kuaför (Çalışan) yapılsın mı?`;
+        if (!window.confirm(confirmMsg)) return;
+
+        if (el.staffModalError) el.staffModalError.classList.add('hidden');
+
+        if (IS_DEMO_MODE) {
+          if (!state.demoBase) state.demoBase = buildDemoPanelData();
+          const target = (state.demoBase.personeller || []).find((p) => p.calisan_id === staffId);
+          if (target) {
+            target.yetki = nextRole;
+          }
+          persistDemoBase();
+          showToast(
+            nextRole === 'yonetici'
+              ? `${staffName} artık Yönetici yetkisine sahip`
+              : `${staffName} yetkisi Kuaför olarak güncellendi`,
+          );
+          await loadReport();
+          return;
+        }
+
+        const prevText = roleBtn.textContent;
+        roleBtn.disabled = true;
+        roleBtn.textContent = '...';
+        try {
+          const res = await apiPost('panel-personel-yetki', {
+            token: state.token,
+            calisan_id: staffId,
+            panel_yetki: nextRole,
+          });
+          showToast(res.message || 'Personel yetkisi güncellendi');
+          await loadReport();
+        } catch (err) {
+          roleBtn.disabled = false;
+          roleBtn.textContent = prevText;
+          if (el.staffModalError) {
+            el.staffModalError.textContent = err.message || 'Personel yetkisi güncellenemedi.';
+            el.staffModalError.classList.remove('hidden');
+          } else {
+            showToast(err.message || 'Personel yetkisi güncellenemedi.');
+          }
+        }
+        return;
+      }
+
       const btn = e.target.closest('.delete-staff-btn');
       if (!btn) return;
       const staffId = btn.dataset.staffId;
