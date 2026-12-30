@@ -92,7 +92,6 @@
     openPricesBtn: document.getElementById('openPricesBtn'),
     openStaffBtn: document.getElementById('openStaffBtn'),
     openGalleryBtn: document.getElementById('openGalleryBtn'),
-    quickVideoBtn: document.getElementById('quickVideoBtn'),
     openStaffFromCardBtn: document.getElementById('openStaffFromCardBtn'),
 
     presetRow: document.getElementById('presetRow'),
@@ -1657,12 +1656,10 @@
     if (!el.openGalleryBtn) return;
     if (!isAdmin) {
       el.openGalleryBtn.classList.add('hidden');
-      if (el.quickVideoBtn) el.quickVideoBtn.classList.add('hidden');
       closeGalleryManageModal();
       return;
     }
     el.openGalleryBtn.classList.remove('hidden');
-    if (el.quickVideoBtn) el.quickVideoBtn.classList.remove('hidden');
     populateGalleryServiceOptions();
 
     const allItems = Array.isArray(state.data?.galeri) ? state.data.galeri : [];
@@ -2113,7 +2110,6 @@
   if (el.openStaffBtn) el.openStaffBtn.addEventListener('click', openStaffManageModal);
   if (el.openStaffFromCardBtn) el.openStaffFromCardBtn.addEventListener('click', openStaffManageModal);
   if (el.openGalleryBtn) el.openGalleryBtn.addEventListener('click', () => openGalleryManageModal());
-  if (el.quickVideoBtn) el.quickVideoBtn.addEventListener('click', () => openGalleryManageModal('video'));
 
   [el.pricesListModalBackdrop, el.pricesListModalClose].forEach((node) => {
     if (node) node.addEventListener('click', closePricesListModal);

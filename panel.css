@@ -1262,19 +1262,6 @@ button, input, select {
   color: var(--primary);
 }
 
-.quick-video-btn {
-  background: var(--primary-tint);
-  border-color: rgba(18, 60, 44, 0.32);
-  color: var(--primary);
-  font-weight: 800;
-}
-
-.quick-video-btn:hover {
-  background: var(--primary);
-  border-color: var(--primary);
-  color: #FFFFFF;
-}
-
 .sr-only-file {
   position: absolute;
   width: 1px;
