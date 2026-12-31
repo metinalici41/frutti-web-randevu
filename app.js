@@ -35,11 +35,15 @@
     return seen.size > 0 ? Array.from(seen) : ['erkek'];
   }
 
+  const IS_CUSTOM_MZPRIVE_HOST = /(^|\.)(mzprive|muhammetzengin)/i.test(window.location.hostname || '');
+
   const SALON_SLUGS = {
     zarif: 'frutti_kuafor',
     zarif_kuafor: 'frutti_kuafor',
     frutti: 'frutti_kuafor',
     frutti_kuafor: 'frutti_kuafor',
+    mzprive: 'muhammetzenginprive',
+    muhammetzenginprive: 'muhammetzenginprive',
   };
   const PATH_SEGMENTS = window.location.pathname
     .replace(/^\/+|\/+$/g, '')
@@ -53,26 +57,48 @@
   const RAW_PATH_KOD = (PATH_SEGMENTS[1] || '').toLowerCase();
   const PARAM_KOD = (URL_PARAMS.get('kod') || (/^[a-f0-9]{8,32}$/.test(RAW_PATH_KOD) ? RAW_PATH_KOD : '')).trim().toLowerCase();
 
+  const RESOLVED_ISLETME_ID = PARAM_SALON || PATH_SALON || (IS_CUSTOM_MZPRIVE_HOST ? 'muhammetzenginprive' : 'frutti_kuafor');
+  const IS_MZPRIVE = !IS_DEMO_MODE && RESOLVED_ISLETME_ID === 'muhammetzenginprive';
+
   const CONFIG = {
     // ?demo=1 ile açıldığında (video stüdyosu) veritabanına dokunmadan demo modunda çalışır.
     API_BASE_URL: IS_DEMO_MODE ? '' : 'https://n8n.metinruzgar.com/webhook',
-    ISLETME_ID: PARAM_SALON || PATH_SALON || 'frutti_kuafor',
+    WEBHOOK_PREFIX: IS_MZPRIVE ? 'mzprive-' : '',
+    ISLETME_ID: RESOLVED_ISLETME_ID,
     WHATSAPP_NUMBER: '905397851188',
   };
 
-  const DEFAULT_SALON = {
-    isletme_id: IS_DEMO_PATH ? 'demo_isletme' : 'frutti_kuafor',
-    isletme_adi: IS_DEMO_PATH ? 'CANLI DEMO' : 'ZARİF KUAFÖR',
-    adres: 'Çalışma saatleri • Pzt–Cmt 09:00 – 19:00',
-    aktif_kategoriler: ['erkek', 'bayan'],
-    konum_lat: 40.7654,
-    konum_lng: 29.9408,
-    konum_adres: IS_DEMO_PATH ? 'Canlı Demo Ortamı • metinruzgar.com' : 'İzmit Merkez, Kocaeli',
-    acilis_saat: 9,
-    kapanis_saat: 19,
-    durum_override: null,
-    su_an_acik: null,
-  };
+  const DEFAULT_SALON = IS_MZPRIVE
+    ? {
+        isletme_id: 'muhammetzenginprive',
+        isletme_adi: 'MUHAMMET ZENGİN PRIVÉ',
+        adres: 'Çalışma saatleri • Pzt–Cmt 09:00 – 20:45',
+        aktif_kategoriler: ['erkek'],
+        konum_lat: 40.78119,
+        konum_lng: 29.97402,
+        konum_adres: 'Mars Kocaeli İş ve Yaşam Merkezi, Yahyakaptan, İzmit / Kocaeli',
+        acilis_saat: 9,
+        kapanis_saat: 20.75,
+        acilis_metin: '09:00',
+        kapanis_metin: '20:45',
+        durum_override: null,
+        su_an_acik: null,
+      }
+    : {
+        isletme_id: IS_DEMO_PATH ? 'demo_isletme' : 'frutti_kuafor',
+        isletme_adi: IS_DEMO_PATH ? 'CANLI DEMO' : 'ZARİF KUAFÖR',
+        adres: 'Çalışma saatleri • Pzt–Cmt 09:00 – 19:00',
+        aktif_kategoriler: ['erkek', 'bayan'],
+        konum_lat: 40.7654,
+        konum_lng: 29.9408,
+        konum_adres: IS_DEMO_PATH ? 'Canlı Demo Ortamı • metinruzgar.com' : 'İzmit Merkez, Kocaeli',
+        acilis_saat: 9,
+        kapanis_saat: 19,
+        acilis_metin: '09:00',
+        kapanis_metin: '19:00',
+        durum_override: null,
+        su_an_acik: null,
+      };
 
   const DEFAULT_SERVICES = [
     { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Kesimi', sure_dakika: 45, fiyat_tl: 400, kategori: 'erkek' },
@@ -554,7 +580,7 @@
       const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
       const qs = new URLSearchParams({ isletme_id: CONFIG.ISLETME_ID });
       if (PARAM_KOD && !paramKodConsumed) qs.set('kod', PARAM_KOD);
-      const url = `${base}/web-salon-bilgisi?${qs.toString()}`;
+      const url = `${base}/${CONFIG.WEBHOOK_PREFIX}web-salon-bilgisi?${qs.toString()}`;
       const res = await fetch(url);
       if (!res.ok) return;
       const data = await res.json();
@@ -572,6 +598,21 @@
       }
       if (data.konum_adres) {
         state.salon.konum_adres = data.konum_adres;
+      }
+      if (data.acilis_saat !== undefined && data.acilis_saat !== null) {
+        state.salon.acilis_saat = Number(data.acilis_saat);
+      }
+      if (data.kapanis_saat !== undefined && data.kapanis_saat !== null) {
+        state.salon.kapanis_saat = Number(data.kapanis_saat);
+      }
+      if (data.acilis_metin) {
+        state.salon.acilis_metin = String(data.acilis_metin).trim();
+      }
+      if (data.kapanis_metin) {
+        state.salon.kapanis_metin = String(data.kapanis_metin).trim();
+      }
+      if (state.salon.acilis_metin && state.salon.kapanis_metin) {
+        state.salon.adres = `Çalışma saatleri • Pzt–Cmt ${state.salon.acilis_metin} – ${state.salon.kapanis_metin}`;
       }
       state.salon.durum_override = (data.durum_override === 'acik' || data.durum_override === 'kapali')
         ? data.durum_override
@@ -743,7 +784,7 @@
         hizmet_ids: summary.ids.join(','),
         tarih: state.selectedDateIso,
       });
-      const res = await fetch(`${base}/web-uygun-saatler?${qs.toString()}`);
+      const res = await fetch(`${base}/${CONFIG.WEBHOOK_PREFIX}web-uygun-saatler?${qs.toString()}`);
       const data = await res.json();
       if (!res.ok || !Array.isArray(data.uygun_saatler)) {
         state.availableSlots = [];
@@ -769,6 +810,12 @@
   // ==================== RENDERING ====================
   function renderCategoryBadges() {
     if (!el.categoryBadges) return;
+    if (state.activeCategories.length <= 1) {
+      el.categoryBadges.innerHTML = '';
+      el.categoryBadges.style.display = 'none';
+      return;
+    }
+    el.categoryBadges.style.display = '';
     el.categoryBadges.innerHTML = state.activeCategories
       .map((cat) => {
         const active = cat === state.selectedCategory;
@@ -824,10 +871,12 @@
     el.salonStatusBadge.classList.toggle('status-closed', !open);
     const indicator = el.salonStatusBadge.querySelector('.status-indicator');
     const label = el.salonStatusBadge.querySelector('.status-label');
+    const openLabel = state.salon.acilis_metin || '09:00';
+    const closeLabel = state.salon.kapanis_metin || '19:00';
     if (open) {
       if (indicator) indicator.innerHTML = '';
       if (label) label.textContent = 'Açık';
-      el.salonStatusBadge.setAttribute('title', "Şu an açık • 19:00'a kadar");
+      el.salonStatusBadge.setAttribute('title', `Şu an açık • ${closeLabel}'e kadar`);
     } else {
       if (indicator) {
         indicator.innerHTML = '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
@@ -836,8 +885,8 @@
       el.salonStatusBadge.setAttribute(
         'title',
         state.salon.durum_override === 'kapali'
-          ? 'İşletme bugün için kapatıldı • Pzt–Cmt 09:00 – 19:00'
-          : 'Şu an kapalı • Pzt–Cmt 09:00 – 19:00',
+          ? `İşletme bugün için kapatıldı • Pzt–Cmt ${openLabel} – ${closeLabel}`
+          : `Şu an kapalı • Pzt–Cmt ${openLabel} – ${closeLabel}`,
       );
     }
   }
@@ -969,7 +1018,9 @@
         : `${state.salon.isletme_adi} (İzmit / Kocaeli)`;
     }
     if (el.heroWatermarkText) {
-      const wm = String(state.salon.isletme_adi || 'ZARİF').trim().split(/\s+/)[0].slice(0, 12).toLocaleUpperCase('tr-TR');
+      const wm = IS_MZPRIVE
+        ? 'PRIVÉ'
+        : String(state.salon.isletme_adi || 'ZARİF').trim().split(/\s+/)[0].slice(0, 12).toLocaleUpperCase('tr-TR');
       el.heroWatermarkText.textContent = wm || 'DEMO';
     }
     if (window.DemoSession && window.DemoSession.getSession().isTimedDemo && state.salon.isletme_adi) {
@@ -1132,7 +1183,7 @@
               <div class="staff-name">${escapeHtml(c.calisan_adi)}</div>
               ${leaveInfo ? `<span class="staff-leave-badge is-${escapeHtml(leaveInfo.tone)}">${escapeHtml(leaveInfo.badge)}</span>` : ''}
             </div>
-            <div class="staff-role">${escapeHtml(c.unvan)} &bull; Pzt–Cmt 09:00–19:00</div>
+            <div class="staff-role">${escapeHtml(c.unvan)} &bull; Pzt–Cmt ${escapeHtml(state.salon.acilis_metin || '09:00')}–${escapeHtml(state.salon.kapanis_metin || '19:00')}</div>
             ${leaveInfo ? `<div class="staff-leave-detail is-${escapeHtml(leaveInfo.tone)}">${escapeHtml(leaveInfo.detail)}</div>` : ''}
           </div>
         </div>
@@ -1590,7 +1641,7 @@
 
     try {
       const base = CONFIG.API_BASE_URL.replace(/\/$/, '');
-      const res = await fetch(`${base}/web-randevu-olustur`, {
+      const res = await fetch(`${base}/${CONFIG.WEBHOOK_PREFIX}web-randevu-olustur`, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify({

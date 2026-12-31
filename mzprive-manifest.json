@@ -1,0 +1,25 @@
+{
+  "name": "Muhammet Zengin Privé — Online Randevu",
+  "short_name": "MZ Privé",
+  "description": "Muhammet Zengin Privé VIP Erkek Kuaförü online randevu sistemi",
+  "start_url": "/mzprive",
+  "scope": "/mzprive",
+  "display": "standalone",
+  "background_color": "#F8F6F1",
+  "theme_color": "#123C2C",
+  "lang": "tr",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

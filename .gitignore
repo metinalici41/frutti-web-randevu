@@ -3,5 +3,7 @@ studio.html
 *.json
 !manifest.json
 !panel-manifest.json
+!mzprive-manifest.json
+!mzprive-panel-manifest.json
 *.md
 deploy/

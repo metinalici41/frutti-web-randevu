@@ -2,19 +2,30 @@
   'use strict';
 
   const API_BASE = 'https://n8n.metinruzgar.com/webhook';
-  const ISLETME_ID = 'frutti_kuafor';
-  const TOKEN_KEY = 'frutti_panel_token';
-  const LAST_ACTIVE_KEY = 'frutti_panel_last_active';
-  const LOGIN_AT_KEY = 'frutti_panel_login_at';
-  const VIEW_MODE_KEY = 'frutti_panel_view_mode';
+  const URL_PARAMS = new URLSearchParams(window.location.search);
+  const IS_DEMO_PATH = /^\/demo-panel(?:\/|$)/i.test(window.location.pathname || '');
+  const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1' || IS_DEMO_PATH;
+  const IS_CUSTOM_MZPRIVE_HOST = /(^|\.)(mzprive|muhammetzengin)/i.test(window.location.hostname || '');
+  const IS_MZPRIVE_PATH = /^\/(?:(?:mzprive|muhammetzenginprive)\/panel|panel\/(?:mzprive|muhammetzenginprive))(?:\/|$)/i.test(window.location.pathname || '');
+  const PARAM_SALON = (URL_PARAMS.get('salon') || '').trim().toLowerCase();
+  const IS_MZPRIVE = !IS_DEMO_MODE && (
+    IS_CUSTOM_MZPRIVE_HOST
+    || IS_MZPRIVE_PATH
+    || PARAM_SALON === 'mzprive'
+    || PARAM_SALON === 'muhammetzenginprive'
+  );
+  const ISLETME_ID = IS_MZPRIVE ? 'muhammetzenginprive' : 'frutti_kuafor';
+  const WEBHOOK_PREFIX = IS_MZPRIVE ? 'mzprive-' : '';
+  const STORAGE_PREFIX = IS_MZPRIVE ? 'mzprive_panel_' : 'frutti_panel_';
+  const TOKEN_KEY = `${STORAGE_PREFIX}token`;
+  const LAST_ACTIVE_KEY = `${STORAGE_PREFIX}last_active`;
+  const LOGIN_AT_KEY = `${STORAGE_PREFIX}login_at`;
+  const VIEW_MODE_KEY = `${STORAGE_PREFIX}view_mode`;
   const SESSION_IDLE_MS = 2 * 60 * 60 * 1000;
   const SESSION_ABSOLUTE_MS = 24 * 60 * 60 * 1000;
   const ACTIVITY_WRITE_THROTTLE_MS = 15 * 1000;
   const SERVER_KEEPALIVE_INTERVAL_MS = 25 * 60 * 1000;
   const SESSION_WATCH_INTERVAL_MS = 30 * 1000;
-  const URL_PARAMS = new URLSearchParams(window.location.search);
-  const IS_DEMO_PATH = /^\/demo-panel(?:\/|$)/i.test(window.location.pathname || '');
-  const IS_DEMO_MODE = URL_PARAMS.get('demo') === '1' || IS_DEMO_PATH;
 
   const state = {
     token: localStorage.getItem(TOKEN_KEY) || '',
@@ -584,7 +595,7 @@
       showToast(reasonMsg);
     }
     if (notifyServer && expiredToken) {
-      fetch(`${API_BASE}/panel-cikis`, {
+      fetch(`${API_BASE}/${WEBHOOK_PREFIX}panel-cikis`, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
         body: JSON.stringify({ token: expiredToken }),
@@ -646,7 +657,7 @@
 
   async function apiPost(endpoint, payload) {
     const isPublicAuthEndpoint = endpoint === 'panel-kod-gonder' || endpoint === 'panel-kod-dogrula' || endpoint === 'panel-cikis';
-    const res = await fetch(`${API_BASE}/${endpoint}`, {
+    const res = await fetch(`${API_BASE}/${WEBHOOK_PREFIX}${endpoint}`, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=UTF-8' },
       body: JSON.stringify(payload),
@@ -793,7 +804,10 @@
     const isAdmin = u.yetki === 'yonetici';
     const oz = d.ozet || {};
 
-    el.salonTitle.textContent = u.isletme_adi || 'Zarif Kuaför';
+    el.salonTitle.textContent = u.isletme_adi || (IS_MZPRIVE ? 'Muhammet Zengin Privé' : 'Zarif Kuaför');
+    if (el.brandBadgeSm && IS_MZPRIVE) {
+      el.brandBadgeSm.textContent = 'MZ';
+    }
     el.roleBadge.textContent = isAdmin ? 'Yönetici' : 'Kuaför';
     const cleanUnvan = String(u.unvan || '').trim().replace(/^Erkek\s+Kuaförü$/i, 'Bay Kuaförü');
     el.userSubtitle.textContent = `${u.calisan_adi || ''}${cleanUnvan ? ' · ' + cleanUnvan : ''}`;
@@ -1208,7 +1222,7 @@
     a.href = url;
     a.download = IS_DEMO_MODE
       ? `demo-rapor-${state.startDate}-${state.endDate}.csv`
-      : `zarif-rapor-${state.startDate}-${state.endDate}.csv`;
+      : `${IS_MZPRIVE ? 'muhammetzenginprive' : 'zarif'}-rapor-${state.startDate}-${state.endDate}.csv`;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -1576,7 +1590,7 @@
         hizmet_ids: summary.selected.map((s) => s.hizmet_id).join(','),
         tarih: ma.dateIso,
       });
-      const res = await fetch(`${API_BASE}/web-uygun-saatler?${qs.toString()}`);
+      const res = await fetch(`${API_BASE}/${WEBHOOK_PREFIX}web-uygun-saatler?${qs.toString()}`);
       const data = await res.json().catch(() => ({}));
       if (reqSeq !== ma.slotsReqSeq) return;
       if (!res.ok || !Array.isArray(data.uygun_saatler)) {
@@ -3625,7 +3639,7 @@
       ? window.DemoSession.getUrl('frutti')
       : (IS_DEMO_MODE
           ? (['localhost', '127.0.0.1', '[::1]'].includes(window.location.hostname) ? '/index.html?demo=1' : '/demo?demo=1')
-          : '/zarif');
+          : (IS_MZPRIVE ? (IS_CUSTOM_MZPRIVE_HOST ? '/' : '/mzprive') : '/zarif'));
     if (el.backToBookingLink) {
       el.backToBookingLink.href = bookingHref;
       el.backToBookingLink.addEventListener('click', (e) => {
@@ -3644,7 +3658,7 @@
         } catch {}
       });
     }
-    const loginBackLink = document.querySelector('.login-footer a[href="/zarif"]');
+    const loginBackLink = document.querySelector('.login-footer a');
     if (loginBackLink) loginBackLink.href = bookingHref;
 
     if (demoSess.isTimedDemo) {
