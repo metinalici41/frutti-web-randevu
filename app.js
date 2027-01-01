@@ -65,7 +65,7 @@
     API_BASE_URL: IS_DEMO_MODE ? '' : 'https://n8n.metinruzgar.com/webhook',
     WEBHOOK_PREFIX: IS_MZPRIVE ? 'mzprive-' : '',
     ISLETME_ID: RESOLVED_ISLETME_ID,
-    WHATSAPP_NUMBER: '905397851188',
+    WHATSAPP_NUMBER: IS_MZPRIVE ? '905315464120' : '905397851188',
   };
 
   const DEFAULT_SALON = IS_MZPRIVE
@@ -587,6 +587,10 @@
       lastSalonSyncAt = Date.now();
       if (data.isletme_adi) {
         state.salon.isletme_adi = data.isletme_adi.toLocaleUpperCase('tr-TR');
+      }
+      if (data.whatsapp_telefon) {
+        const cleanWa = String(data.whatsapp_telefon).replace(/\D/g, '');
+        if (cleanWa) state.salon.whatsapp_telefon = cleanWa;
       }
       if (data.musteri_telefon && !urlPrefillConsumed) {
         state.prefilledPhone = String(data.musteri_telefon).trim();
@@ -1362,7 +1366,8 @@
     el.receiptCustomer.textContent = receipt.customerName;
     el.receiptTotal.textContent = formatMoney(receipt.price);
 
-    el.waCancelLink.href = `https://wa.me/${CONFIG.WHATSAPP_NUMBER}?text=${encodeURIComponent('iptal')}`;
+    const waTarget = (state.salon && state.salon.whatsapp_telefon) || CONFIG.WHATSAPP_NUMBER;
+    el.waCancelLink.href = `https://wa.me/${waTarget}?text=${encodeURIComponent('iptal')}`;
   }
 
   // ==================== EVENT HANDLERS ====================
@@ -1654,6 +1659,7 @@
           musteri_telefon: phone90,
           kvkk_onay: Boolean(consent),
           kvkk_versiyon: 'web_v1_2026',
+          kod: !paramKodConsumed && PARAM_KOD ? PARAM_KOD : undefined,
         }),
       });
       const data = await res.json();
