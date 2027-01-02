@@ -79,6 +79,16 @@
     return MUTUAL_EXCLUSIONS.some((pair) => pair.includes(a) && pair.includes(b));
   }
 
+  const GALLERY_QUOTA = IS_MZPRIVE
+    ? {
+        maxImages: 20,
+        maxVideos: 4,
+        maxVideoBytes: 30 * 1024 * 1024,
+        maxVideoDurationSec: 30,
+        maxTotalBytes: 100 * 1024 * 1024,
+      }
+    : null;
+
   const GALLERY_CRITERIA = {
     image: {
       title: 'Fotoğraf Yükleme Kriterleri',
@@ -93,23 +103,25 @@
         { key: 'size', label: 'Dosya Boyutu', expected: 'En fazla 10 MB (otomatik optimize)' },
         { key: 'resolution', label: 'Çözünürlük', expected: 'Kısa kenar en az 600 px (önerilen 1080×1350)' },
         { key: 'ratio', label: 'En / Boy Oranı', expected: '1:2 – 2:1 arası (önerilen 4:5 veya 1:1)' },
+        ...(GALLERY_QUOTA ? [{ key: 'quota', label: 'Salon Kotası', expected: `En fazla ${GALLERY_QUOTA.maxImages} fotoğraf · Toplam ${Math.round(GALLERY_QUOTA.maxTotalBytes / (1024 * 1024))} MB alan` }] : []),
       ],
     },
     video: {
       title: 'Telefon Videosu Yükleme Kriterleri',
       fileLabel: 'Video Dosyası Seç',
       accept: 'video/*,.mp4,.mov,.webm,.m4v,.3gp',
-      maxBytes: 100 * 1024 * 1024,
+      maxBytes: GALLERY_QUOTA ? GALLERY_QUOTA.maxVideoBytes : 100 * 1024 * 1024,
       minDuration: 1,
-      maxDuration: 90,
+      maxDuration: GALLERY_QUOTA ? GALLERY_QUOTA.maxVideoDurationSec : 90,
       minSide: 360,
       minRatio: 0.35,
       maxRatio: 2.4,
       rules: [
         { key: 'format', label: 'Format', expected: 'Telefon videosu (MP4, MOV, WEBM, M4V)' },
-        { key: 'size', label: 'Dosya Boyutu', expected: 'En fazla 100 MB (parçalı hızlı yükleme)' },
-        { key: 'duration', label: 'Video Süresi', expected: '1 – 90 saniye arası' },
+        { key: 'size', label: 'Dosya Boyutu', expected: `En fazla ${GALLERY_QUOTA ? Math.round(GALLERY_QUOTA.maxVideoBytes / (1024 * 1024)) : 100} MB (parçalı hızlı yükleme)` },
+        { key: 'duration', label: 'Video Süresi', expected: `1 – ${GALLERY_QUOTA ? GALLERY_QUOTA.maxVideoDurationSec : 90} saniye arası` },
         { key: 'resolution', label: 'Kadraj', expected: '9:16 dikey telefon çekimi önerilir (≥ 360p)' },
+        ...(GALLERY_QUOTA ? [{ key: 'quota', label: 'Salon Kotası', expected: `En fazla ${GALLERY_QUOTA.maxVideos} video · Toplam ${Math.round(GALLERY_QUOTA.maxTotalBytes / (1024 * 1024))} MB alan` }] : []),
       ],
     },
   };
@@ -249,6 +261,7 @@
     galleryManageModalClose: document.getElementById('galleryManageModalClose'),
     addGalleryForm: document.getElementById('addGalleryForm'),
     galleryUploadTypeTabs: document.getElementById('galleryUploadTypeTabs'),
+    galleryQuotaBar: document.getElementById('galleryQuotaBar'),
     galleryCriteriaBox: document.getElementById('galleryCriteriaBox'),
     galleryCriteriaTitle: document.getElementById('galleryCriteriaTitle'),
     galleryCriteriaStatusBadge: document.getElementById('galleryCriteriaStatusBadge'),
@@ -2057,7 +2070,7 @@
     liveCamTimerId = setInterval(() => {
       const elapsed = (Date.now() - liveCamStartMs) / 1000;
       if (el.liveCameraTimer) {
-        el.liveCameraTimer.textContent = `● ${formatRecTime(elapsed)} / 01:30`;
+        el.liveCameraTimer.textContent = `● ${formatRecTime(elapsed)} / ${formatRecTime(GALLERY_CRITERIA.video.maxDuration)}`;
       }
       if (elapsed >= GALLERY_CRITERIA.video.maxDuration && liveCamRecorder && liveCamRecorder.state === 'recording') {
         liveCamRecorder.stop();
@@ -2065,9 +2078,65 @@
     }, 250);
   }
 
+  function getGalleryQuotaUsage() {
+    const items = Array.isArray(state.data?.galeri) ? state.data.galeri : [];
+    const imageCount = items.filter((g) => g.medya_tipi !== 'video').length;
+    const videoCount = items.filter((g) => g.medya_tipi === 'video').length;
+    const usedBytes = items.reduce((sum, g) => sum + Math.max(0, Number(g.dosya_boyutu) || 0), 0);
+    return { imageCount, videoCount, usedBytes };
+  }
+
+  function evaluateGalleryQuota(expectedType, estimatedBytes = 0) {
+    if (!GALLERY_QUOTA) {
+      return { ok: true, countFull: false, storageFull: false, actual: '', error: '' };
+    }
+    const { imageCount, videoCount, usedBytes } = getGalleryQuotaUsage();
+    const isVideo = expectedType === 'video';
+    const currentCount = isVideo ? videoCount : imageCount;
+    const maxCount = isVideo ? GALLERY_QUOTA.maxVideos : GALLERY_QUOTA.maxImages;
+    const totalMb = Math.round(GALLERY_QUOTA.maxTotalBytes / (1024 * 1024));
+    const projectedBytes = usedBytes + Math.max(0, Number(estimatedBytes) || 0);
+    const usedMb = (usedBytes / (1024 * 1024)).toFixed(1);
+    const countFull = currentCount >= maxCount;
+    const storageFull = projectedBytes > GALLERY_QUOTA.maxTotalBytes || usedBytes >= GALLERY_QUOTA.maxTotalBytes;
+    const unitLabel = isVideo ? 'video' : 'fotoğraf';
+    const actual = `${currentCount}/${maxCount} ${unitLabel} · ${usedMb}/${totalMb} MB`;
+    let error = '';
+    if (countFull) {
+      error = isVideo
+        ? `Video kotası doldu (en fazla ${maxCount} video). Yeni video eklemek için mevcut videolardan birini silin.`
+        : `Fotoğraf kotası doldu (en fazla ${maxCount} fotoğraf). Yeni fotoğraf eklemek için mevcut fotoğraflardan birini silin.`;
+    } else if (storageFull) {
+      error = `Salon galeri depolama kotası (${totalMb} MB) doldu. Yeni medya eklemek için mevcut öğelerden silin.`;
+    }
+    return { ok: !countFull && !storageFull, countFull, storageFull, actual, error };
+  }
+
+  function renderGalleryQuotaBar() {
+    if (!el.galleryQuotaBar) return;
+    if (!GALLERY_QUOTA) {
+      el.galleryQuotaBar.innerHTML = '';
+      return;
+    }
+    const { imageCount, videoCount, usedBytes } = getGalleryQuotaUsage();
+    const totalMb = Math.round(GALLERY_QUOTA.maxTotalBytes / (1024 * 1024));
+    const usedMb = (usedBytes / (1024 * 1024)).toFixed(1);
+    const imgFull = imageCount >= GALLERY_QUOTA.maxImages;
+    const vidFull = videoCount >= GALLERY_QUOTA.maxVideos;
+    const memFull = usedBytes >= GALLERY_QUOTA.maxTotalBytes;
+    el.galleryQuotaBar.innerHTML = `
+      <span class="quota-pill ${imgFull ? 'is-full' : 'is-ok'}">📷 Fotoğraf: ${imageCount} / ${GALLERY_QUOTA.maxImages}</span>
+      <span class="quota-pill ${vidFull ? 'is-full' : 'is-ok'}">🎬 Video: ${videoCount} / ${GALLERY_QUOTA.maxVideos}</span>
+      <span class="quota-pill ${memFull ? 'is-full' : ''}">💾 Alan: ${usedMb} / ${totalMb} MB</span>
+    `;
+  }
+
   function renderGalleryCriteria() {
     const spec = GALLERY_CRITERIA[state.galleryUploadType] || GALLERY_CRITERIA.image;
     const val = state.galleryValidation || { ready: false, valid: false, checks: [] };
+    const preQuota = evaluateGalleryQuota(state.galleryUploadType, 0);
+
+    renderGalleryQuotaBar();
 
     if (el.galleryCriteriaTitle) el.galleryCriteriaTitle.textContent = spec.title;
     if (el.newGalleryFileLabel) el.newGalleryFileLabel.textContent = spec.fileLabel;
@@ -2077,8 +2146,15 @@
     if (el.galleryCriteriaStatusBadge) {
       el.galleryCriteriaStatusBadge.classList.remove('neutral', 'ok', 'fail');
       if (!val.ready) {
-        el.galleryCriteriaStatusBadge.classList.add('neutral');
-        el.galleryCriteriaStatusBadge.textContent = 'Kriterlere uygun dosya seçin';
+        if (GALLERY_QUOTA && !preQuota.ok) {
+          el.galleryCriteriaStatusBadge.classList.add('fail');
+          el.galleryCriteriaStatusBadge.textContent = preQuota.countFull
+            ? (state.galleryUploadType === 'video' ? `✕ Video Kotası Dolu (${GALLERY_QUOTA.maxVideos}/${GALLERY_QUOTA.maxVideos})` : `✕ Fotoğraf Kotası Dolu (${GALLERY_QUOTA.maxImages}/${GALLERY_QUOTA.maxImages})`)
+            : '✕ Depolama Kotası Dolu';
+        } else {
+          el.galleryCriteriaStatusBadge.classList.add('neutral');
+          el.galleryCriteriaStatusBadge.textContent = 'Kriterlere uygun dosya seçin';
+        }
       } else if (val.valid) {
         el.galleryCriteriaStatusBadge.classList.add('ok');
         el.galleryCriteriaStatusBadge.textContent = '✓ Kriterlere Uygun';
@@ -2090,6 +2166,9 @@
 
     if (el.galleryCriteriaList) {
       const checkByKey = Object.fromEntries((val.checks || []).map((c) => [c.key, c]));
+      if (!checkByKey.quota && GALLERY_QUOTA) {
+        checkByKey.quota = { key: 'quota', ok: preQuota.ok, actual: preQuota.actual };
+      }
       el.galleryCriteriaList.innerHTML = spec.rules
         .map((rule) => {
           const measured = checkByKey[rule.key];
@@ -2109,7 +2188,7 @@
     }
 
     if (el.addGallerySaveBtn) {
-      el.addGallerySaveBtn.disabled = !(val.ready && val.valid);
+      el.addGallerySaveBtn.disabled = !(val.ready && val.valid && preQuota.ok);
     }
   }
 
@@ -2191,11 +2270,13 @@
         const ratio = dims.h > 0 ? dims.w / dims.h : 0;
         const resOk = dims.ok && minSide >= spec.minSide;
         const ratioOk = dims.ok && ratio >= spec.minRatio && ratio <= spec.maxRatio;
+        const quotaCheck = evaluateGalleryQuota('image', Math.min(file.size, 450 * 1024));
         const checks = [
           { key: 'format', ok: true, actual: formatActual },
           { key: 'size', ok: sizeOk, actual: `${mb.toFixed(1)} MB`, error: !sizeOk ? 'Fotoğraf boyutu en fazla 10 MB olabilir.' : '' },
           { key: 'resolution', ok: resOk, actual: dims.ok ? `${dims.w}×${dims.h} px` : 'Okunamadı', error: !resOk ? `Fotoğraf çözünürlüğü çok düşük (kısa kenar en az ${spec.minSide} px olmalı).` : '' },
           { key: 'ratio', ok: ratioOk, actual: ratio > 0 ? `${ratio.toFixed(2)}:1` : 'Bilinmiyor', error: !ratioOk ? 'En/boy oranı çok dar veya çok geniş (1:2 – 2:1 arası olmalı).' : '' },
+          ...(GALLERY_QUOTA ? [{ key: 'quota', ok: quotaCheck.ok, actual: quotaCheck.actual, error: quotaCheck.error }] : []),
         ];
         const firstErr = checks.find((c) => !c.ok)?.error || '';
         return { ready: true, valid: checks.every((c) => c.ok), checks, firstError: firstErr, metaText: `${dims.w}×${dims.h} px · ${mb.toFixed(1)} MB` };
@@ -2251,9 +2332,11 @@
       const minSide = Math.min(vMeta.w, vMeta.h);
       const ratio = vMeta.h > 0 ? vMeta.w / vMeta.h : 0;
       const resRatioOk = vMeta.ok && minSide >= spec.minSide && ratio >= spec.minRatio && ratio <= spec.maxRatio;
+      const quotaCheck = evaluateGalleryQuota('video', file.size);
+      const maxVideoMb = Math.round(spec.maxBytes / (1024 * 1024));
       const checks = [
         { key: 'format', ok: true, actual: formatActual },
-        { key: 'size', ok: sizeOk, actual: `${mb.toFixed(1)} MB`, error: !sizeOk ? 'Video boyutu en fazla 100 MB olabilir.' : '' },
+        { key: 'size', ok: sizeOk, actual: `${mb.toFixed(1)} MB`, error: !sizeOk ? `Video boyutu en fazla ${maxVideoMb} MB olabilir.` : '' },
         {
           key: 'duration',
           ok: durOk,
@@ -2266,6 +2349,7 @@
           actual: vMeta.ok && vMeta.w ? `${vMeta.w}×${vMeta.h} px` : 'Okunamadı',
           error: !resRatioOk ? `Video en az ${spec.minSide} px çözünürlükte telefon kadrajına uygun olmalıdır.` : '',
         },
+        ...(GALLERY_QUOTA ? [{ key: 'quota', ok: quotaCheck.ok, actual: quotaCheck.actual, error: quotaCheck.error }] : []),
       ];
       const firstErr = checks.find((c) => !c.ok)?.error || '';
       return {
@@ -2297,6 +2381,7 @@
       : allItems.filter((g) => g.kategori === state.galleryCategoryFilter);
 
     if (el.galleryManageCount) el.galleryManageCount.textContent = String(allItems.length);
+    renderGalleryQuotaBar();
     if (!el.galleryManageList) return;
 
     if (filtered.length === 0) {

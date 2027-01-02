@@ -1818,6 +1818,41 @@ button, input, select {
   border-radius: 10px;
 }
 
+.quota-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.quota-strip:empty {
+  display: none;
+}
+
+.quota-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--border);
+  background: var(--bg-cream);
+  color: var(--text-main);
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.quota-pill.is-ok {
+  background: var(--primary-tint);
+  border-color: transparent;
+  color: var(--primary);
+}
+
+.quota-pill.is-full {
+  background: var(--danger-tint);
+  border-color: transparent;
+  color: var(--danger);
+}
+
 .criteria-box {
   border: 1px solid var(--border);
   background: var(--surface);
