@@ -64,7 +64,7 @@
     sac_sakal: ['sac_tirasi', 'sakal_tirasi'],
     sac_sakal_maske: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal'],
     damat_paketi: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal', 'yikama_fon', 'sac_sakal_maske'],
-    vip_paketi: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal', 'yikama_fon', 'sac_sakal_maske', 'damat_paketi'],
+    vip_paketi: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal', 'yikama_fon', 'sac_sakal_maske', 'bakim_uygulamalari', 'damat_paketi'],
     bayan_gelin_basi: ['bayan_fon'],
   };
 

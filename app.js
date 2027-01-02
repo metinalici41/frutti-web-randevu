@@ -74,9 +74,11 @@
         isletme_adi: 'MUHAMMET ZENGİN PRIVÉ',
         adres: 'Çalışma saatleri • Pzt–Cmt 09:00 – 20:45',
         aktif_kategoriler: ['erkek'],
-        konum_lat: 40.78119,
-        konum_lng: 29.97402,
-        konum_adres: 'Mars Kocaeli İş ve Yaşam Merkezi, Yahyakaptan, İzmit / Kocaeli',
+        konum_lat: 40.7811008,
+        konum_lng: 29.9735989,
+        konum_adres: 'Mars Kocaeli İş ve Yaşam Merkezi, Yahyakaptan, Kara Yolu Cd., 41050 İzmit/Kocaeli',
+        konum_maps_url: 'https://www.google.com/maps/search/?api=1&query=MUHAMMMET%20ZENG%C4%B0N%20PRIV%C3%89&query_place_id=ChIJswZBGSVPyxQRXQmQcdaJvz0',
+        konum_embed_url: 'https://maps.google.com/maps?cid=4449426510986611037&z=17&hl=tr&output=embed',
         acilis_saat: 9,
         kapanis_saat: 20.75,
         acilis_metin: '09:00',
@@ -100,29 +102,39 @@
         su_an_acik: null,
       };
 
-  const DEFAULT_SERVICES = [
-    { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Kesimi', sure_dakika: 45, fiyat_tl: 400, kategori: 'erkek' },
-    { hizmet_id: 'sakal_tirasi', hizmet_adi: 'Sakal Tıraşı', sure_dakika: 30, fiyat_tl: 300, kategori: 'erkek' },
-    { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç / Sakal Kesimi', sure_dakika: 60, fiyat_tl: 700, kategori: 'erkek' },
-    { hizmet_id: 'yikama_fon', hizmet_adi: 'Yıkama / Fön', sure_dakika: 30, fiyat_tl: 250, kategori: 'erkek' },
-    { hizmet_id: 'sac_sakal_maske', hizmet_adi: 'Saç / Sakal / Maske', sure_dakika: 90, fiyat_tl: 1000, kategori: 'erkek' },
-    { hizmet_id: 'damat_paketi', hizmet_adi: 'Damat Tıraşı', sure_dakika: 120, fiyat_tl: 3000, kategori: 'erkek' },
-    { hizmet_id: 'vip_paketi', hizmet_adi: 'VIP Bakım Paketi', sure_dakika: 180, fiyat_tl: 3500, kategori: 'erkek' },
-    { hizmet_id: 'bayan_sac_kesim', hizmet_adi: 'Saç Kesimi / Yıkama', sure_dakika: 45, fiyat_tl: 1000, kategori: 'bayan' },
-    { hizmet_id: 'bayan_fon', hizmet_adi: 'Fön / Şekillendirme', sure_dakika: 30, fiyat_tl: 500, kategori: 'bayan' },
-    { hizmet_id: 'bayan_dip_boya', hizmet_adi: 'Dip Boya', sure_dakika: 90, fiyat_tl: 1500, kategori: 'bayan' },
-    { hizmet_id: 'bayan_komple_boya', hizmet_adi: 'Komple Boya', sure_dakika: 120, fiyat_tl: 2000, kategori: 'bayan' },
-    { hizmet_id: 'bayan_ombre_balyaj', hizmet_adi: 'Ombre / Balyaj', sure_dakika: 180, fiyat_tl: 10000, kategori: 'bayan' },
-    { hizmet_id: 'bayan_keratin_bakim', hizmet_adi: 'Keratin / Saç Bakımı', sure_dakika: 90, fiyat_tl: 4000, kategori: 'bayan' },
-    { hizmet_id: 'bayan_gelin_basi', hizmet_adi: 'Gelin Saçı / Makyaj', sure_dakika: 180, fiyat_tl: 15000, kategori: 'bayan' },
-  ];
+  const DEFAULT_SERVICES = IS_MZPRIVE
+    ? [
+        { hizmet_id: 'sac_tirasi', hizmet_adi: 'Modern Saç Kesimi', sure_dakika: 45, fiyat_tl: 500, kategori: 'erkek' },
+        { hizmet_id: 'sakal_tirasi', hizmet_adi: 'Sakal Tasarımı', sure_dakika: 30, fiyat_tl: 350, kategori: 'erkek' },
+        { hizmet_id: 'sac_sakal', hizmet_adi: 'Modern Saç Kesimi & Sakal Tasarımı', sure_dakika: 60, fiyat_tl: 800, kategori: 'erkek' },
+        { hizmet_id: 'yikama_fon', hizmet_adi: 'Saç Şekillendirme', sure_dakika: 30, fiyat_tl: 300, kategori: 'erkek' },
+        { hizmet_id: 'bakim_uygulamalari', hizmet_adi: 'Bakım Uygulamaları', sure_dakika: 30, fiyat_tl: 400, kategori: 'erkek' },
+        { hizmet_id: 'cocuk_kesim', hizmet_adi: 'Çocuk Saç Kesimi', sure_dakika: 30, fiyat_tl: 400, kategori: 'erkek' },
+        { hizmet_id: 'vip_paketi', hizmet_adi: 'Premium Erkek Bakım Paketi', sure_dakika: 120, fiyat_tl: 1500, kategori: 'erkek' },
+      ]
+    : [
+        { hizmet_id: 'sac_tirasi', hizmet_adi: 'Saç Kesimi', sure_dakika: 45, fiyat_tl: 400, kategori: 'erkek' },
+        { hizmet_id: 'sakal_tirasi', hizmet_adi: 'Sakal Tıraşı', sure_dakika: 30, fiyat_tl: 300, kategori: 'erkek' },
+        { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç / Sakal Kesimi', sure_dakika: 60, fiyat_tl: 700, kategori: 'erkek' },
+        { hizmet_id: 'yikama_fon', hizmet_adi: 'Yıkama / Fön', sure_dakika: 30, fiyat_tl: 250, kategori: 'erkek' },
+        { hizmet_id: 'sac_sakal_maske', hizmet_adi: 'Saç / Sakal / Maske', sure_dakika: 90, fiyat_tl: 1000, kategori: 'erkek' },
+        { hizmet_id: 'damat_paketi', hizmet_adi: 'Damat Tıraşı', sure_dakika: 120, fiyat_tl: 3000, kategori: 'erkek' },
+        { hizmet_id: 'vip_paketi', hizmet_adi: 'VIP Bakım Paketi', sure_dakika: 180, fiyat_tl: 3500, kategori: 'erkek' },
+        { hizmet_id: 'bayan_sac_kesim', hizmet_adi: 'Saç Kesimi / Yıkama', sure_dakika: 45, fiyat_tl: 1000, kategori: 'bayan' },
+        { hizmet_id: 'bayan_fon', hizmet_adi: 'Fön / Şekillendirme', sure_dakika: 30, fiyat_tl: 500, kategori: 'bayan' },
+        { hizmet_id: 'bayan_dip_boya', hizmet_adi: 'Dip Boya', sure_dakika: 90, fiyat_tl: 1500, kategori: 'bayan' },
+        { hizmet_id: 'bayan_komple_boya', hizmet_adi: 'Komple Boya', sure_dakika: 120, fiyat_tl: 2000, kategori: 'bayan' },
+        { hizmet_id: 'bayan_ombre_balyaj', hizmet_adi: 'Ombre / Balyaj', sure_dakika: 180, fiyat_tl: 10000, kategori: 'bayan' },
+        { hizmet_id: 'bayan_keratin_bakim', hizmet_adi: 'Keratin / Saç Bakımı', sure_dakika: 90, fiyat_tl: 4000, kategori: 'bayan' },
+        { hizmet_id: 'bayan_gelin_basi', hizmet_adi: 'Gelin Saçı / Makyaj', sure_dakika: 180, fiyat_tl: 15000, kategori: 'bayan' },
+      ];
 
   // Bir paket secildiginde kapsadigi alt hizmetler veya ayni anda secilemeyen hizmetler
   const PACKAGE_INCLUDES = {
     sac_sakal: ['sac_tirasi', 'sakal_tirasi'],
     sac_sakal_maske: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal'],
     damat_paketi: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal', 'yikama_fon', 'sac_sakal_maske'],
-    vip_paketi: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal', 'yikama_fon', 'sac_sakal_maske', 'damat_paketi'],
+    vip_paketi: ['sac_tirasi', 'sakal_tirasi', 'sac_sakal', 'yikama_fon', 'sac_sakal_maske', 'bakim_uygulamalari', 'damat_paketi'],
     bayan_gelin_basi: ['bayan_fon'],
   };
 
@@ -136,6 +148,7 @@
     sac_sakal: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M16 26 C15 16 21 9 32 9 C42 9 49 14 49 23 C49 26 48 28 46 30 L44 23 C41 19 36 18 31 18 C25 18 21 20 19 25 L17 30 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M18 33 C18 45 23 55 32 56 C41 55 46 45 46 33 L43 33 C42 38 39 40 36 39 C34 38.5 33 37.5 32 37.5 C31 37.5 30 38.5 28 39 C25 40 22 38 21 33 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/><path d="M24 39.5 C26.5 36.5 29.5 37 32 38.5 C34.5 37 37.5 36.5 40 39.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>`,
     yikama_fon: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M12 24 C12 18 17 14 24 14 L42 18 L42 30 L24 34 C17 34 12 30 12 24 Z" fill="currentColor" fill-opacity="0.26" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M22 34 L19 49 C18.7 50.8 20 52 21.8 52 L25 52 C26.5 52 27.6 50.8 27.9 49.3 L30 33" fill="currentColor" fill-opacity="0.2" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><circle cx="22" cy="24" r="3.5" stroke="currentColor" stroke-width="2"/><path d="M46 19 C49 17 52 17 55 19" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M46 24 C50 22 53 22 57 24" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M46 29 C49 27 52 27 55 29" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M46 39 C46 39 42 44.5 42 47 C42 49.2 43.8 51 46 51 C48.2 51 50 49.2 50 47 C50 44.5 46 39 46 39 Z" fill="currentColor" fill-opacity="0.32" stroke="currentColor" stroke-width="2"/></svg>`,
     sac_sakal_maske: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20.5 24 C20.5 19.5 25 17.5 32 17.5 C39 17.5 43.5 19.5 43.5 24 L43.5 34 C43.5 43 38.5 50.5 32 52 C25.5 50.5 20.5 43 20.5 34 Z M23.3 28 C23.3 26.8 24.7 26.2 26.5 26.2 C28.3 26.2 29.7 26.8 29.7 28 C29.7 29.2 28.3 29.8 26.5 29.8 C24.7 29.8 23.3 29.2 23.3 28 Z M34.3 28 C34.3 26.8 35.7 26.2 37.5 26.2 C39.3 26.2 40.7 26.8 40.7 28 C40.7 29.2 39.3 29.8 37.5 29.8 C35.7 29.8 34.3 29.2 34.3 28 Z M32 32.5 C33.5 34 34.4 35.5 34 36.8 C33.6 37.5 32.9 37.7 32 37.7 C31.1 37.7 30.4 37.5 30 36.8 C29.6 35.5 30.5 34 32 32.5 Z M27.2 43.5 C27.2 42.3 29.3 41.6 32 41.6 C34.7 41.6 36.8 42.3 36.8 43.5 C36.8 44.7 34.7 45.4 32 45.4 C29.3 45.4 27.2 44.7 27.2 43.5 Z" fill="currentColor" fill-opacity="0.34" fill-rule="evenodd" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M53 14 L54.3 17.2 L57.5 18.5 L54.3 19.8 L53 23 L51.7 19.8 L48.5 18.5 L51.7 17.2 Z" fill="currentColor" fill-opacity="0.58"/><path d="M11 43 L12 45.6 L14.6 46.6 L12 47.6 L11 50.2 L10 47.6 L7.4 46.6 L10 45.6 Z" fill="currentColor" fill-opacity="0.48"/></svg>`,
+    bakim_uygulamalari: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M20.5 24 C20.5 19.5 25 17.5 32 17.5 C39 17.5 43.5 19.5 43.5 24 L43.5 34 C43.5 43 38.5 50.5 32 52 C25.5 50.5 20.5 43 20.5 34 Z M23.3 28 C23.3 26.8 24.7 26.2 26.5 26.2 C28.3 26.2 29.7 26.8 29.7 28 C29.7 29.2 28.3 29.8 26.5 29.8 C24.7 29.8 23.3 29.2 23.3 28 Z M34.3 28 C34.3 26.8 35.7 26.2 37.5 26.2 C39.3 26.2 40.7 26.8 40.7 28 C40.7 29.2 39.3 29.8 37.5 29.8 C35.7 29.8 34.3 29.2 34.3 28 Z M32 32.5 C33.5 34 34.4 35.5 34 36.8 C33.6 37.5 32.9 37.7 32 37.7 C31.1 37.7 30.4 37.5 30 36.8 C29.6 35.5 30.5 34 32 32.5 Z M27.2 43.5 C27.2 42.3 29.3 41.6 32 41.6 C34.7 41.6 36.8 42.3 36.8 43.5 C36.8 44.7 34.7 45.4 32 45.4 C29.3 45.4 27.2 44.7 27.2 43.5 Z" fill="currentColor" fill-opacity="0.34" fill-rule="evenodd" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/><path d="M53 14 L54.3 17.2 L57.5 18.5 L54.3 19.8 L53 23 L51.7 19.8 L48.5 18.5 L51.7 17.2 Z" fill="currentColor" fill-opacity="0.58"/><path d="M11 43 L12 45.6 L14.6 46.6 L12 47.6 L11 50.2 L10 47.6 L7.4 46.6 L10 45.6 Z" fill="currentColor" fill-opacity="0.48"/></svg>`,
     damat_paketi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M23 15 L12 20 C9.5 21.2 8.5 23.5 9 26.5 L12 53 C12.3 55 13.8 56 15.8 56 L48.2 56 C50.2 56 51.7 55 52 53 L55 26.5 C55.5 23.5 54.5 21.2 52 20 L41 15" fill="currentColor" fill-opacity="0.16" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/><path d="M23 15 L32 39 L20 31 L23.5 27 L19 25 L23 15 Z" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M41 15 L32 39 L44 31 L40.5 27 L45 25 L41 15 Z" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M23 15 L28.5 20.5 M41 15 L35.5 20.5 M32 39 L32 56" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M25.5 18.5 L30.5 21 L30.5 23 L25.5 25.5 Z" fill="currentColor" fill-opacity="0.65" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M38.5 18.5 L33.5 21 L33.5 23 L38.5 25.5 Z" fill="currentColor" fill-opacity="0.65" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><rect x="30.2" y="20.2" width="3.6" height="3.6" rx="1" fill="currentColor"/><path d="M39.5 38.5 L47.5 38.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M40.5 38.5 L43 34.5 L46.5 38.5" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><circle cx="32" cy="29.5" r="1.2" fill="currentColor"/><circle cx="32" cy="34" r="1.2" fill="currentColor"/><circle cx="32" cy="44" r="1.6" fill="currentColor"/><circle cx="32" cy="50" r="1.6" fill="currentColor"/></svg>`,
     vip_paketi: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M11 45 L15 22 L25 32 L32 17 L39 32 L49 22 L53 45 Z" fill="currentColor" fill-opacity="0.28" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/><rect x="12" y="45" width="40" height="6" rx="2.5" fill="currentColor" fill-opacity="0.38" stroke="currentColor" stroke-width="2.2"/><circle cx="15" cy="19" r="2.2" fill="currentColor"/><circle cx="32" cy="14" r="2.6" fill="currentColor"/><circle cx="49" cy="19" r="2.2" fill="currentColor"/></svg>`,
     bayan_sac_kesim: `<svg viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg"><path d="M28 9 C18 9.5 11.5 17 11 28 C10.5 37 13 44 9.5 51 C14.5 54 20 52 22 46 C20.5 41 20.5 34 21.5 28 C25 26 29.5 23 33 19.5 C36 22.5 40 24.5 43.5 26 C44 33 43.5 41 42 46 C44 52 49.5 54 54.5 51 C51 44 53.5 37 53 28 C52.5 17 45 8.5 33 8.5 C31 8.5 29.5 8.7 28 9 Z" fill="currentColor" fill-opacity="0.34" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/><path d="M16 24 C14.5 31 16.5 38 14.5 46 M48 24 C49.5 31 47.5 38 49.5 46 M23 14.5 C27 12.5 33 12 39 14" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/><path d="M21.5 28 C21.5 38 25.5 46.5 32 47.5 C38.5 46.5 42.5 38 42.5 27" fill="currentColor" fill-opacity="0.09" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"/><path d="M28.5 47.5 L28 53.5 M35.5 47.5 L36 53.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`,
@@ -179,20 +192,34 @@
         { calisan_id: 'elif_001', calisan_adi: 'Elif', unvan: 'Bayan Kuaförü', kisaltma: 'EL', kategori: 'bayan', aktif_izin: null, izinler: [] },
       ];
 
-  const GALLERY_ITEMS = {
-    erkek: [
-      { id: 'gal_def_e1', img: '/gallery/erkek-1.jpg', title: 'Modern Fade & Kesim', subtitle: 'Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
-      { id: 'gal_def_e2', img: '/gallery/erkek-2.jpg', title: 'Sakal Tasarımı', subtitle: 'Saç / Sakal Kesimi · 60 dk', serviceId: 'sac_sakal' },
-      { id: 'gal_def_e3', img: '/gallery/erkek-3.jpg', title: 'Cilt & Buhar Maskesi', subtitle: 'Saç / Sakal / Maske · 90 dk', serviceId: 'sac_sakal_maske' },
-      { id: 'gal_def_e4', img: '/gallery/erkek-4.jpg', title: 'Damat & VIP Bakım', subtitle: 'Damat Tıraşı · 120 dk', serviceId: 'damat_paketi' },
-    ],
-    bayan: [
-      { id: 'gal_def_b1', img: '/gallery/bayan-1.jpg', title: 'Katlı Kesim & Fön', subtitle: 'Saç Kesimi / Yıkama · 45 dk', serviceId: 'bayan_sac_kesim' },
-      { id: 'gal_def_b2', img: '/gallery/bayan-2.jpg', title: 'Ombre & Balyaj', subtitle: 'Ombre / Balyaj · 180 dk', serviceId: 'bayan_ombre_balyaj' },
-      { id: 'gal_def_b3', img: '/gallery/bayan-3.jpg', title: 'Keratin & Saç Bakımı', subtitle: 'Keratin / Saç Bakımı · 90 dk', serviceId: 'bayan_keratin_bakim' },
-      { id: 'gal_def_b4', img: '/gallery/bayan-4.jpg', title: 'Gelin Saçı & Makyaj', subtitle: 'Gelin Saçı / Makyaj · 180 dk', serviceId: 'bayan_gelin_basi' },
-    ],
-  };
+  const GALLERY_ITEMS = IS_MZPRIVE
+    ? {
+        erkek: [
+          { id: 'mzprive_gal_g1', img: '/gallery/mzprive-1.jpg', title: 'Modern Saç Kesimi & Stil', subtitle: 'Modern Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
+          { id: 'mzprive_gal_g2', img: '/gallery/mzprive-2.jpg', title: 'Saç & Sakal Tasarımı', subtitle: 'Modern Saç Kesimi & Sakal Tasarımı · 60 dk', serviceId: 'sac_sakal' },
+          { id: 'mzprive_gal_g3', img: '/gallery/mzprive-3.jpg', title: 'Skin Fade & Çizgi Tasarım', subtitle: 'Modern Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
+          { id: 'mzprive_gal_g4', img: '/gallery/mzprive-4.jpg', title: 'Privé Salon & Koltuklar', subtitle: 'Kişiye Özel Premium Bakım Deneyimi', serviceId: 'vip_paketi' },
+          { id: 'mzprive_gal_g5', img: '/gallery/mzprive-5.jpg', title: 'Konforlu VIP Lounge', subtitle: 'Misafir Dinlenme & İkram Alanı', serviceId: null },
+          { id: 'mzprive_gal_g6', img: '/gallery/mzprive-6.jpg', title: 'Profesyonel Kesim & Şekillendirme', subtitle: 'Saç Şekillendirme · 30 dk', serviceId: 'yikama_fon' },
+          { id: 'mzprive_gal_g7', img: '/gallery/mzprive-7.jpg', title: 'Muhammet Zengin Privé', subtitle: 'Kurucu · VIP Saç & Sakal Tasarım', serviceId: null },
+          { id: 'mzprive_gal_g8', img: '/gallery/mzprive-8.jpg', title: 'Mars Kocaeli İş ve Yaşam Merkezi', subtitle: 'Yahyakaptan, Kara Yolu Cd. · İzmit', serviceId: null },
+        ],
+        bayan: [],
+      }
+    : {
+        erkek: [
+          { id: 'gal_def_e1', img: '/gallery/erkek-1.jpg', title: 'Modern Fade & Kesim', subtitle: 'Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
+          { id: 'gal_def_e2', img: '/gallery/erkek-2.jpg', title: 'Sakal Tasarımı', subtitle: 'Saç / Sakal Kesimi · 60 dk', serviceId: 'sac_sakal' },
+          { id: 'gal_def_e3', img: '/gallery/erkek-3.jpg', title: 'Cilt & Buhar Maskesi', subtitle: 'Saç / Sakal / Maske · 90 dk', serviceId: 'sac_sakal_maske' },
+          { id: 'gal_def_e4', img: '/gallery/erkek-4.jpg', title: 'Damat & VIP Bakım', subtitle: 'Damat Tıraşı · 120 dk', serviceId: 'damat_paketi' },
+        ],
+        bayan: [
+          { id: 'gal_def_b1', img: '/gallery/bayan-1.jpg', title: 'Katlı Kesim & Fön', subtitle: 'Saç Kesimi / Yıkama · 45 dk', serviceId: 'bayan_sac_kesim' },
+          { id: 'gal_def_b2', img: '/gallery/bayan-2.jpg', title: 'Ombre & Balyaj', subtitle: 'Ombre / Balyaj · 180 dk', serviceId: 'bayan_ombre_balyaj' },
+          { id: 'gal_def_b3', img: '/gallery/bayan-3.jpg', title: 'Keratin & Saç Bakımı', subtitle: 'Keratin / Saç Bakımı · 90 dk', serviceId: 'bayan_keratin_bakim' },
+          { id: 'gal_def_b4', img: '/gallery/bayan-4.jpg', title: 'Gelin Saçı & Makyaj', subtitle: 'Gelin Saçı / Makyaj · 180 dk', serviceId: 'bayan_gelin_basi' },
+        ],
+      };
 
   function buildDefaultGalleryList() {
     return ['erkek', 'bayan'].flatMap((kat) =>
@@ -603,6 +630,12 @@
       if (data.konum_adres) {
         state.salon.konum_adres = data.konum_adres;
       }
+      if (data.konum_maps_url) {
+        state.salon.konum_maps_url = String(data.konum_maps_url).trim();
+      }
+      if (data.konum_embed_url) {
+        state.salon.konum_embed_url = String(data.konum_embed_url).trim();
+      }
       if (data.acilis_saat !== undefined && data.acilis_saat !== null) {
         state.salon.acilis_saat = Number(data.acilis_saat);
       }
@@ -838,19 +871,22 @@
     if (el.salonMapTitle) el.salonMapTitle.textContent = title;
     if (el.salonMapAddress) el.salonMapAddress.textContent = addr;
     if (el.salonMapFrame) {
-      const targetSrc = `https://maps.google.com/maps?q=${lat},${lng}&z=16&hl=tr&output=embed`;
+      const targetSrc = state.salon.konum_embed_url
+        || `https://maps.google.com/maps?q=${lat},${lng}&z=16&hl=tr&output=embed`;
       if (el.salonMapFrame.getAttribute('src') !== targetSrc) {
         el.salonMapFrame.setAttribute('src', targetSrc);
       }
     }
     if (el.googleMapsBtn) {
-      el.googleMapsBtn.href = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+      el.googleMapsBtn.href = state.salon.konum_maps_url
+        || `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
     }
     if (el.appleMapsBtn) {
       el.appleMapsBtn.href = `https://maps.apple.com/?ll=${lat},${lng}&q=${encodeURIComponent(title)}`;
     }
     if (el.yandexMapsBtn) {
-      el.yandexMapsBtn.href = `https://yandex.com.tr/maps/?pt=${lng},${lat}&z=16&l=map`;
+      const yandexZoom = IS_MZPRIVE ? 17 : 16;
+      el.yandexMapsBtn.href = `https://yandex.com.tr/maps/?pt=${lng},${lat}&z=${yandexZoom}&l=map`;
     }
   }
 
