@@ -106,7 +106,7 @@
     ? [
         { hizmet_id: 'sac_tirasi', hizmet_adi: 'Modern Saç Kesimi', sure_dakika: 45, fiyat_tl: 500, kategori: 'erkek' },
         { hizmet_id: 'sakal_tirasi', hizmet_adi: 'Sakal Tasarımı', sure_dakika: 30, fiyat_tl: 350, kategori: 'erkek' },
-        { hizmet_id: 'sac_sakal', hizmet_adi: 'Modern Saç Kesimi & Sakal Tasarımı', sure_dakika: 60, fiyat_tl: 800, kategori: 'erkek' },
+        { hizmet_id: 'sac_sakal', hizmet_adi: 'Saç & Sakal Tasarımı', sure_dakika: 60, fiyat_tl: 800, kategori: 'erkek' },
         { hizmet_id: 'yikama_fon', hizmet_adi: 'Saç Şekillendirme', sure_dakika: 30, fiyat_tl: 300, kategori: 'erkek' },
         { hizmet_id: 'bakim_uygulamalari', hizmet_adi: 'Bakım Uygulamaları', sure_dakika: 30, fiyat_tl: 400, kategori: 'erkek' },
         { hizmet_id: 'cocuk_kesim', hizmet_adi: 'Çocuk Saç Kesimi', sure_dakika: 30, fiyat_tl: 400, kategori: 'erkek' },
@@ -196,7 +196,7 @@
     ? {
         erkek: [
           { id: 'mzprive_gal_g1', img: '/gallery/mzprive-1.jpg', title: 'Modern Saç Kesimi & Stil', subtitle: 'Modern Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
-          { id: 'mzprive_gal_g2', img: '/gallery/mzprive-2.jpg', title: 'Saç & Sakal Tasarımı', subtitle: 'Modern Saç Kesimi & Sakal Tasarımı · 60 dk', serviceId: 'sac_sakal' },
+          { id: 'mzprive_gal_g2', img: '/gallery/mzprive-2.jpg', title: 'Saç & Sakal Tasarımı', subtitle: 'Saç & Sakal Tasarımı · 60 dk', serviceId: 'sac_sakal' },
           { id: 'mzprive_gal_g3', img: '/gallery/mzprive-3.jpg', title: 'Skin Fade & Çizgi Tasarım', subtitle: 'Modern Saç Kesimi · 45 dk', serviceId: 'sac_tirasi' },
           { id: 'mzprive_gal_g4', img: '/gallery/mzprive-4.jpg', title: 'Privé Salon & Koltuklar', subtitle: 'Kişiye Özel Premium Bakım Deneyimi', serviceId: 'vip_paketi' },
           { id: 'mzprive_gal_g5', img: '/gallery/mzprive-5.jpg', title: 'Konforlu VIP Lounge', subtitle: 'Misafir Dinlenme & İkram Alanı', serviceId: null },
